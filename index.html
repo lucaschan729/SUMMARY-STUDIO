@@ -1,0 +1,908 @@
+  <!DOCTYPE html>
+  <html lang="zh-HK">
+  <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>危疾計劃書海報工具</title>
+  <style>
+  :root{--navy:#173451;--blue:#244c72;--gold:#b79862;--ink:#253c50;--muted:#768697;--line:#dfe7ef}
+  *{box-sizing:border-box}
+  body{margin:0;background:#eaf0f5;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang HK","Microsoft JhengHei",sans-serif}
+  button,input{font:inherit}
+  button{cursor:pointer}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  input[type=checkbox]{accent-color:var(--navy);width:15px;height:15px}
+  .header{padding:26px 20px 54px;background:linear-gradient(115deg,#142f49,#2d5477);color:white}
+  .container{max-width:1040px;margin:auto}
+  .eyebrow{font-size:10px;color:#ddc49a;letter-spacing:3px}
+  .header h1{font-size:25px;margin:8px 0 0;letter-spacing:2px}
+  main{max-width:1040px;margin:-27px auto 0;padding:0 18px 30px;position:relative}
+  .card{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 7px 24px #17345108}
+  h2{font-size:14px;color:var(--navy);margin:0 0 12px}
+  .upload{padding:13px;border:1px dashed #ccb58d;background:#fffcf7;border-radius:10px}
+  input[type=file]{display:block;width:100%;min-height:47px;border:1px solid var(--line);padding:8px;border-radius:8px;background:white;font-size:12px;color:var(--ink)}
+  input[type=file]::file-selector-button{padding:10px 15px;background:var(--navy);color:white;border:0;border-radius:6px;margin-right:10px;cursor:pointer}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+  .btn{padding:9px 13px;font-size:12px;font-weight:650;background:white;color:var(--navy);border:1px solid #d3dde7;border-radius:8px}
+  .btn.primary{background:var(--navy);color:white;border-color:var(--navy)}
+  .btn.gold{background:var(--gold);color:white;border-color:var(--gold)}
+  .btn.small{font-size:11px;padding:6px 10px}
+  .hidden{display:none!important}
+  .status{font-size:12px;color:#55748e;line-height:1.8;white-space:pre-line;margin-top:12px;overflow-wrap:anywhere}
+  .status.error{color:#ad4848}
+  .progress{height:4px;background:#edf2f7;border-radius:4px;margin-top:10px;overflow:hidden}
+  .progress i{display:block;height:100%;background:var(--gold);width:0}
+  .row-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+  .row-head h2{margin:0}
+  .count{font-size:11px;color:var(--muted)}
+  .file-summary{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;font-size:11px;color:#647e93}
+  .file-summary span{background:#f0f4f8;border-radius:5px;padding:4px 8px;overflow-wrap:anywhere}
+  .year-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:7px;margin-top:12px;max-height:235px;overflow:auto;padding:2px}
+  .year-item{display:flex;align-items:center;gap:7px;padding:7px 8px;border:1px solid var(--line);border-radius:7px;background:#fafcfd;font-size:11px;cursor:pointer}
+  .year-item small{display:block;color:var(--muted);font-size:9px}
+  .checks{display:flex;gap:9px 14px;flex-wrap:wrap}
+  .check{display:flex;gap:6px;align-items:center;font-size:11px;color:#4d657b;cursor:pointer}
+  .settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:14px}
+  .group{background:#fbfcfe;border:1px solid var(--line);border-radius:9px;padding:13px}
+  .group-title{font-size:12px;color:var(--navy);font-weight:700;margin-bottom:9px}
+  .basic-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .text-input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:white;color:var(--ink);font-size:12px}
+  .previewbar{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:0 2px 12px;font-size:14px;font-weight:650}
+  .badge{font-size:10px;font-weight:400;background:#e1ece7;color:#477562;padding:5px 9px;border-radius:20px}
+  .viewport{background:white;border-radius:10px;overflow:hidden;box-shadow:0 15px 50px #17345118}
+  #scaleWrap{width:100%;position:relative}
+  .sheet{background:white;width:794px;min-height:1123px;padding:32px 38px 26px;transform-origin:top left;line-height:1.4;position:relative}
+  .report-top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:14px}
+  .brand{font-size:10px;letter-spacing:3px;font-weight:700;color:var(--navy);display:flex;gap:9px;align-items:center}
+  .mark{width:23px;height:23px;border:1px solid var(--gold);border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--gold);font-size:13px}
+  .report-type{font-size:8px;color:var(--muted);letter-spacing:1px;border:1px solid var(--line);border-radius:20px;padding:5px 9px}
+  .hero{background:linear-gradient(115deg,#142f49,#2d5477);color:white;border-radius:10px 10px 0 0;padding:17px 21px;display:flex;justify-content:space-between;align-items:center;gap:14px}
+  .hero small{display:block;color:#cbd9e6;font-size:10px;letter-spacing:2px;margin-bottom:5px}
+  .hero h1{margin:0;font-size:23px;letter-spacing:2px}
+  .hero aside{color:#e1cba4;font-size:13px;text-align:right}
+  .hero aside span{display:block;font-size:9px;color:#cbd9e6;margin-bottom:4px}
+  .basic-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px}
+  .basic-table td{padding:8px 12px;border-bottom:1px solid var(--line)}
+  .basic-table .label{width:32%;background:#e6edf4;color:#4c657c;font-size:11px;border-right:1px solid white}
+  .basic-table .value{text-align:center;background:#fbfcfd}
+  .basic-table .total td{background:#f3f0e9}
+  .basic-table .total .value{font-size:14px;font-weight:750;color:#856936}
+  .num{font-variant-numeric:tabular-nums;letter-spacing:.2px}
+  .section{margin-top:14px;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .section-head{padding:9px 12px;background:var(--blue);color:white;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12px;font-weight:650}
+  .section-head .index{font-size:9px;color:#ddc49a;letter-spacing:1px;margin-right:7px}
+  .section-head small{font-size:8px;color:#d1deea;font-weight:400;text-align:right}
+  .benefit{width:100%;table-layout:fixed;border-collapse:collapse;font-size:11px}
+  .benefit th{background:#e9eff5;color:#49647b;padding:8px 7px;font-size:9px;font-weight:600;border-bottom:1px solid var(--line)}
+  .benefit td{padding:8px 7px;text-align:center;border-bottom:1px solid #e4ebf1}
+  .benefit tr:last-child td{border-bottom:0}
+  .benefit .age{background:#edf2f7;color:#526e83;border-right:1px solid white}
+  .age small{display:block;font-size:8px;color:#8092a1;margin-top:3px}
+  .benefit .money{color:#244c6e;font-weight:650}
+  .benefit .nong{color:#788c9e;font-weight:500}
+  .benefit tbody tr:nth-child(even) td:not(.age):not(.multi){background:#fafcfd}
+  .benefit .multi{background:#f6f2e9;border-left:1px solid #e2d9c8;vertical-align:middle;padding:12px}
+  .multi small{display:block;font-size:8px;color:#967b4e;margin-bottom:7px}
+  .multi .amount{font-size:23px;color:#9a693c;font-weight:750;line-height:1.2}
+  .multi .times{font-size:12px;color:#89623d;font-weight:650;margin-top:6px}
+  .multi .limit{display:inline-block;font-size:9px;color:#947344;border:1px solid #ddcdb1;border-radius:20px;padding:4px 9px;margin:9px 0 6px}
+  .multi .condition{font-size:8px;line-height:1.7;text-align:left;color:#8b785f}
+  .last-row td{background:#e9f0f6!important;font-weight:750}
+  .feature-row{display:flex;gap:9px;align-items:flex-start;padding:8px 12px;font-size:10px;line-height:1.7;border-bottom:2px solid white;background:#edf1f5}
+  .feature-row:nth-child(even){background:#e8edf3}
+  .feature-row:last-child{border-bottom:0}
+  .feature-index{flex:none;font-weight:700;color:#36516b;min-width:16px}
+  .feature-text{font-weight:550}
+  .draft-tag{display:inline-block;font-size:8px;font-weight:400;border-radius:3px;padding:0 4px;background:#f5e9d5;color:#94723f;margin-left:4px;white-space:nowrap}
+  .footer{margin-top:13px;padding-top:8px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;color:#8a98a6;font-size:8px}
+  .empty{text-align:center;color:var(--muted);font-size:13px;padding:80px 15px}
+  #exportHost{position:absolute;left:-12000px;top:0;width:794px;pointer-events:none}
+  #exportHost .sheet{transform:none!important;margin:0!important;height:1123px;min-height:1123px;display:flex;flex-direction:column}
+  #exportHost .page-body{flex:1;min-height:0}
+  #exportHost .footer{flex:none}
+  .overlay{position:fixed;inset:0;background:#132b45aa;z-index:100;display:flex;align-items:center;justify-content:center;padding:18px}
+  .dialog{background:#f2f5f8;border-radius:14px;width:900px;max-width:100%;max-height:90vh;overflow:auto;padding:17px}
+  .dialog-head{display:flex;justify-content:space-between;gap:12px;align-items:center}
+  .dialog-head h2{margin:0;font-size:15px}
+  .images-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:15px}
+  .image-card{background:white;border-radius:9px;padding:11px;border:1px solid var(--line)}
+  .image-card img{display:block;width:100%;height:auto;border:1px solid #e5ebf1}
+  .image-card a{display:block;text-align:center;text-decoration:none;background:var(--navy);color:white;padding:9px;border-radius:7px;margin-top:10px;font-size:12px}
+  .image-card p{font-size:10px;color:var(--muted);text-align:center;margin:7px 0 0}
+  @media(max-width:600px){
+    main{padding:0 12px 25px}.card{padding:14px}
+    .settings-grid,.images-grid{grid-template-columns:1fr}
+    .header h1{font-size:22px}.btn{font-size:11px;padding:9px 11px}
+  }
+  </style>
+  </head>
+  <body>
+  <header class="header">
+    <div class="container"><div class="eyebrow">CRITICAL ILLNESS · SUMMARY STUDIO</div><h1>危疾計劃書 · 海報工具</h1></div>
+  </header>
+  <main>
+    <section class="card">
+      <h2>上載計劃書 PDF</h2>
+      <div class="upload" id="dropZone"><input id="fileInput" type="file" accept=".pdf,application/pdf" aria-label="選擇計劃書PDF"></div>
+      <div class="actions">
+        <button class="btn" id="readButton">讀取所選 PDF</button>
+        <button class="btn primary" id="pdfButton" disabled>下載 PDF</button>
+        <button class="btn gold" id="pngButton" disabled>匯出 PNG 海報</button>
+        <button class="btn" id="clearButton">清空</button>
+      </div>
+      <div class="status" id="statusBox" role="status" aria-live="polite">正在初始化…</div>
+      <div class="progress hidden" id="progressBar"><i></i></div>
+    </section>
+    <section class="card hidden" id="yearPanel">
+      <div class="file-summary" id="fileSummary"></div>
+      <div class="row-head"><h2>選擇生成年度</h2><span class="count" id="yearCount"></span></div>
+      <div class="actions">
+        <button class="btn small" id="allYears">全部年度</button>
+        <button class="btn small" id="milestones">50／60／70／80／90／100 歲</button>
+        <button class="btn small" id="noYears">取消全選</button>
+      </div>
+      <div class="year-list" id="yearList"></div>
+    </section>
+    <section class="card hidden" id="settingsPanel">
+      <h2>選擇海報顯示事項</h2>
+      <div class="checks">
+        <label class="check"><input id="showBasic" type="checkbox" checked>基本資料</label>
+        <label class="check"><input id="showClaim" type="checkbox" checked>首次危疾／身故賠償</label>
+        <label class="check"><input id="showMulti" type="checkbox" checked>多重危疾賠償</label>
+        <label class="check"><input id="showCash" type="checkbox" checked>退保金額</label>
+        <label class="check"><input id="showFeatures" type="checkbox" checked>方案特點</label>
+        <label class="check"><input id="showYearNumber" type="checkbox">同時顯示保單年度</label>
+      </div>
+      <div class="settings-grid">
+        <div class="group">
+          <div class="group-title">首次危疾／身故賠償欄位</div>
+          <div class="checks">
+            <label class="check"><input id="claimG" type="checkbox">保證金額</label>
+            <label class="check"><input id="claimN" type="checkbox">非保證金額</label>
+            <label class="check"><input id="claimT" type="checkbox" checked>預期總額</label>
+          </div>
+        </div>
+        <div class="group">
+          <div class="group-title">退保金額欄位</div>
+          <div class="checks">
+            <label class="check"><input id="cashG" type="checkbox" checked>保證金額</label>
+            <label class="check"><input id="cashN" type="checkbox">非保證金額</label>
+            <label class="check"><input id="cashT" type="checkbox" checked>預期總額</label>
+          </div>
+        </div>
+        <div class="group"><div class="group-title">基本資料欄位</div><div class="basic-options" id="basicOptions"></div></div>
+        <div class="group">
+          <div class="group-title">海報設定</div>
+          <input class="text-input" id="posterTitle" value="愛伴航 2" aria-label="海報標題">
+          <div class="checks" style="margin-top:12px"><label class="check"><input id="showPage" type="checkbox" checked>顯示頁碼</label></div>
+        </div>
+      </div>
+    </section>
+    <div class="previewbar"><span>海報預覽</span><span class="badge" id="previewBadge">尚未上載</span></div>
+    <div class="viewport"><div id="scaleWrap"><article class="sheet" id="reportSheet"><div class="empty">請選擇計劃書 PDF</div></article></div></div>
+  </main>
+  <div id="exportHost" aria-hidden="true"></div>
+  <div class="overlay hidden" id="imageDialog" role="dialog" aria-modal="true" aria-labelledby="imageTitle">
+    <div class="dialog">
+      <div class="dialog-head"><h2 id="imageTitle">PNG 海報</h2><button class="btn" id="closeImages">關閉</button></div>
+      <div class="images-grid" id="imageGrid"></div>
+    </div>
+  </div>
+
+  <script>
+  /*
+   * 所有名稱限制在獨立作用域內。
+   * 不再宣告全域 top、status、close 等瀏覽器保留名稱。
+   * 基本操作初始化不依賴外部PDF程式庫。
+   */
+  (function () {
+    'use strict';
+    const getEl = id => document.getElementById(id);
+    const escapeHTML = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[c]));
+    const formatNumber = value => value == null || !Number.isFinite(Number(value))
+      ? '—' : Number(value).toLocaleString('en-US',{maximumFractionDigits:2});
+
+    function showMessage(text, error) {
+      const el=getEl('statusBox');
+      el.textContent=text;
+      el.className=text ? 'status'+(error?' error':'') : 'status hidden';
+    }
+    window.addEventListener('error', function(event) {
+      showMessage('程式錯誤：'+(event.message||'初始化失敗'),true);
+    });
+    window.addEventListener('unhandledrejection', function(event) {
+      const reason=event.reason;
+      showMessage('處理失敗：'+(reason && reason.message ? reason.message : String(reason)),true);
+    });
+
+    const BASIC_FIELDS=[
+      {id:'age',label:'受保人投保年齡'},
+      {id:'currency',label:'保單貨幣'},
+      {id:'term',label:'供款期'},
+      {id:'sum',label:'投保時原有保額'},
+      {id:'upgrade',label:'首 10 年額外保障'},
+      {id:'annual',label:'每年基本保費'},
+      {id:'total',label:'全期基本保費'}
+    ];
+    const FEATURE_ITEMS=[
+      {text:'危疾＋人壽＋儲蓄三合一，為自己及家庭提供終身健康保障。'},
+      {text:'115 種受保疾病（包括 58 種重疾＋44 種早期重疾＋13 種嚴重兒童疾病）。',draft:true},
+      {text:'入住深切治療病房賠償，成因包括危疾或意外事故，如車禍、意外等；須符合條款。'},
+      {text:'賠償總額最高可達原有保額的 11 倍（首次賠償＋額外多重賠償）；癌症最多 6 次、心臟病及中風合共最多 3 次、指定腦退化疾病／柏金遜症最多 1 次。相關次數包括首次嚴重疾病賠償，須符合条件。'},
+      {text:'當預支賠償累計相等於原有保額，可按條款豁免基本計劃餘下年份的保費，指定保障持續有效。'},
+      {text:'投保父或母不幸身故，受保子女可獲豁免繳付保費至 25 歲，期間保障持續有效。',draft:true},
+      {text:'懷孕 22 周或以上可為即將出生的寶寶投保，出生後獲得保障，包括先天性疾病的保障範圍。',draft:true},
+      {text:'首 10 年，受保人 30 歲或以下額外提供投保時保額的 50%；31 歲或以上額外提供 35%，適用於指定賠償。',draft:true},
+      {text:'預繳保費選項，同時繳付定期保費及額外保費，可減低應付總保費約 15%。',draft:true},
+      {text:'具備儲蓄功能，未有理賠的假設下，隨年月增長，預期退保總額可超過總保費；非保證利益可能調整，甚至為零，並非保證持續增長。'},
+      {text:'懷孕 22 周或以上可為即將出生的寶寶投保，出生後獲得保障，包括先天性疾病的保障範圍。',draft:true},
+      {text:'受保人的配偶為保單持有人或受益人，於 75 歲前不幸身故，且保單已生效至少兩年，可按條款豁免基本計劃往後的保費。'}
+    ];
+    const DATA_KEYS=['year','age','premium','cashG','cashN','cash','claimG','claimN','claim'];
+    const CHAR_MAP={
+      '详':'詳','细':'細','说':'說','单':'單','现':'現','额':'額','赔':'賠','偿':'償',
+      '发':'發','还':'還','岁':'歲','计':'計','划':'劃','爱':'愛','费':'費','缴':'繳',
+      '币':'幣','货':'貨','证':'證','终':'終','红':'紅','两':'兩','险':'險','龄':'齡',
+      '疗':'療','级':'級','间':'間','断':'斷','预':'預','时':'時','减':'減','脑':'腦',
+      '逊':'遜','种':'種','约':'約','满':'滿','严':'嚴','账':'賬','总':'總','续':'續',
+      '获':'獲','后':'後','为':'為','无':'無','变':'變'
+    };
+    function normalizeText(text) {
+      return String(text).replace(/\s/g,'').replace(/％/g,'%').replace(/./g,c=>CHAR_MAP[c]||c);
+    }
+    function parseNumber(text) {
+      const s=String(text==null?'':text).trim().replace(/[,，\s]/g,'')
+        .replace(/^(?:US|HK)?[$＄]/i,'').replace(/[歲岁]$/,'');
+      if(!s)return null;
+      if(/^[-—–]$/.test(s))return 0;
+      return /^\d+(?:\.\d+)?$/.test(s)?Number(s):null;
+    }
+    function createEmptyState() {
+      return {source:'',rows:[],selected:new Set(),
+        meta:{age:null,currency:'',term:null,sum:null,upgrade:null,annual:null,total:null}};
+    }
+    let appState=createEmptyState();
+    let processing=false;
+    let lastFile=null;
+    let resizeFrame=null;
+    let diagnosticText='';
+    const imageObjectURLs=[];
+    const libraryPromises=new Map();
+    function isChecked(id){return getEl(id).checked;}
+    function selectedRows(){return appState.rows.filter(r=>appState.selected.has(r.year));}
+    function updateExportButtons(){
+      getEl('pdfButton').disabled=processing||!appState.rows.length;
+      getEl('pngButton').disabled=processing||!appState.rows.length;
+    }
+    function setBusy(value){
+      processing=value;
+      ['fileInput','readButton','clearButton'].forEach(id=>getEl(id).disabled=value);
+      ['settingsPanel','yearPanel'].forEach(id=>{
+        getEl(id).querySelectorAll('input,button').forEach(el=>el.disabled=value);
+      });
+      updateExportButtons();
+    }
+
+    /* 按需載入外部程式庫；失敗會顯示，而不是留下空白。 */
+    function loadLibrary(key,url,readyTest){
+      if(readyTest())return Promise.resolve();
+      if(libraryPromises.has(key))return libraryPromises.get(key);
+      const promise=new Promise((resolve,reject)=>{
+        const script=document.createElement('script');
+        let done=false;
+        const timer=setTimeout(()=>finish(new Error('載入 '+key+' 逾時，請檢查網絡。')),30000);
+        function finish(error){
+          if(done)return;
+          done=true;clearTimeout(timer);
+          script.onload=null;script.onerror=null;
+          if(error){script.remove();reject(error);}
+          else resolve();
+        }
+        script.src=url;
+        script.onload=()=>finish(readyTest()?null:new Error(key+' 已下載，但未能初始化。'));
+        script.onerror=()=>finish(new Error('無法載入 '+key+'，請檢查網絡或瀏覽器限制。'));
+        document.head.appendChild(script);
+      });
+      libraryPromises.set(key,promise);
+      promise.catch(()=>libraryPromises.delete(key));
+      return promise;
+    }
+
+    function groupTextLines(items,tolerance){
+      const rows=[];
+      for(const item of [...items].sort((a,b)=>a.y-b.y||a.x-b.x)){
+        let match=null;
+        for(let i=rows.length-1;i>=0;i--){
+          if(Math.abs(rows[i].y-item.y)<=tolerance){match=rows[i];break;}
+          if(item.y-rows[i].y>tolerance*2+1)break;
+        }
+        if(match)match.items.push(item);
+        else rows.push({y:item.y,items:[item]});
+      }
+      rows.forEach(row=>row.items.sort((a,b)=>a.x-b.x));
+      return rows;
+    }
+    function extractNumericItems(items){
+      const result=[];
+      for(const item of items){
+        const parts=item.s.trim().split(/\s+/);
+        parts.forEach((text,index)=>{
+          const value=parseNumber(text);
+          if(value!==null)result.push({
+            value,x:item.x+(item.w||0)*index/parts.length,y:item.y
+          });
+        });
+      }
+      return result;
+    }
+    const COLUMN_ORDERS=[
+      {name:'退保組在前',index:[0,1,2,3,4,5,6,7,8]},
+      {name:'賠償組在前',index:[0,1,2,6,7,8,3,4,5]},
+      {name:'附件原始序列',index:[1,6,5,3,8,4,0,7,2]}
+    ];
+    function decodeRow(values,order,page){
+      const v=order.index.map(i=>values[i]);
+      if(v.some(n=>n==null||!Number.isFinite(n)))return null;
+      const [year,age,premium,cg,cn,ct,dg,dn,dt]=v;
+      if(!Number.isInteger(year)||year<1||year>120)return null;
+      if(!Number.isInteger(age)||age<year||age>130||age-year>100)return null;
+      if(v.slice(2).some(n=>n<0)||premium<=0||dg<=0)return null;
+      if(Math.abs(cg+cn-ct)>2||Math.abs(dg+dn-dt)>2)return null;
+      if(cg>dg+2||ct>dt+2)return null;
+      const row={page};
+      DATA_KEYS.forEach((key,index)=>row[key]=v[index]);
+      return row;
+    }
+    function rowsEqual(a,b){return DATA_KEYS.every(key=>a[key]===b[key]);}
+    function cleanRows(found){
+      const groups=new Map();
+      found.forEach(row=>{
+        const offset=row.age-row.year;
+        if(!groups.has(offset))groups.set(offset,[]);
+        groups.get(offset).push(row);
+      });
+      const candidates=[];
+      for(const list of groups.values()){
+        const unique=new Map();
+        let conflict=false;
+        for(const row of list){
+          if(unique.has(row.year)&&!rowsEqual(unique.get(row.year),row)){conflict=true;break;}
+          unique.set(row.year,row);
+        }
+        const rows=[...unique.values()].sort((a,b)=>a.year-b.year);
+        if(!conflict&&rows.length>=3&&!rows.some((r,i)=>i>0&&r.premium<rows[i-1].premium))
+          candidates.push(rows);
+      }
+      candidates.sort((a,b)=>b.length-a.length);
+      return candidates[0]||[];
+    }
+    function extractAnnualRows(pages){
+      const allRows=[];
+      for(const page of pages){
+        if(!page.normalized.includes('詳細說明')||page.normalized.includes('總賬一覽表'))continue;
+        const numeric=extractNumericItems(page.items);
+        const candidates=[];
+        for(const tolerance of [1.5,2.8,4.2,6]){
+          for(const order of COLUMN_ORDERS.slice(0,2)){
+            const found=groupTextLines(numeric,tolerance).filter(line=>line.items.length===9)
+              .map(line=>decodeRow(line.items.map(i=>i.value),order,page.n)).filter(Boolean);
+            const rows=cleanRows(found);
+            if(rows.length)candidates.push({name:order.name+'／座標',rows});
+          }
+        }
+        const values=numeric.map(i=>i.value);
+        for(const order of COLUMN_ORDERS){
+          const found=[];
+          for(let i=0;i<=values.length-9;i++){
+            const row=decodeRow(values.slice(i,i+9),order,page.n);
+            if(row)found.push(row);
+          }
+          const rows=cleanRows(found);
+          if(rows.length)candidates.push({name:order.name+'／序列',rows});
+        }
+        diagnosticText+='P.'+page.n+'：'+numeric.length+'個數字，'+candidates.length+'個候選\n';
+        if(!candidates.length){diagnosticText+=page.raw.slice(0,1400)+'\n';continue;}
+        candidates.sort((a,b)=>b.rows.length-a.rows.length);
+        const best=candidates[0];
+        for(const candidate of candidates)for(const row of candidate.rows){
+          const other=best.rows.find(r=>r.year===row.year);
+          if(other&&!rowsEqual(other,row))throw new Error('第 '+page.n+' 頁不同解析路徑結果不一致。');
+        }
+        allRows.push(...best.rows);
+      }
+      const unique=new Map();
+      allRows.forEach(row=>{
+        if(unique.has(row.year)&&!rowsEqual(unique.get(row.year),row))
+          throw new Error('相同年度出現不同金額。');
+        unique.set(row.year,row);
+      });
+      const rows=[...unique.values()].sort((a,b)=>a.year-b.year);
+      if(!rows.length)throw new Error('未讀到可驗證的詳細說明年度表。');
+      const offset=rows[0].age-rows[0].year;
+      if(rows.some(r=>r.age-r.year!==offset))throw new Error('跨頁年度及年齡不一致。');
+      if(rows.some((r,i)=>i>0&&r.premium<rows[i-1].premium))
+        throw new Error('跨頁累計保費不一致。');
+      return rows;
+    }
+    function extractBasicData(pages,rows){
+      const meta=createEmptyState().meta;
+      const raw=pages.map(p=>p.raw).join('\n');
+      const full=normalizeText(raw);
+      meta.age=rows[0].age-rows[0].year;
+      const currency=full.match(/保單貨幣[:：]?(美元|港元|人民幣)/);
+      if(currency)meta.currency=currency[1];
+      const term=full.match(/計劃2[（(](\d{1,2})年繳費[）)]/)
+        ||full.match(/供款期[:：]?(\d{1,2})年/);
+      if(term)meta.term=Number(term[1]);
+      if(meta.term==null){
+        const flat=rows.find((r,i)=>i>0&&r.year===rows[i-1].year+1
+          &&r.premium===rows[i-1].premium);
+        if(flat)meta.term=flat.year-1;
+      }
+      const first=rows.find(r=>r.year===1);
+      if(first){
+        const decimals=[...raw.matchAll(/(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2}/g)]
+          .map(m=>parseNumber(m[0]));
+        const near=[...new Set(decimals.filter(n=>n!=null&&Math.abs(n-first.premium)<=.5))];
+        if(near.length===1)meta.annual=near[0];
+      }
+      const later=rows.filter(r=>meta.term!=null&&r.year>meta.term);
+      if(later.length>=3&&later.every(r=>r.claimG===later[0].claimG))
+        meta.sum=later[0].claimG;
+      if(first&&meta.sum!=null&&first.claimG>=meta.sum)
+        meta.upgrade=first.claimG-meta.sum;
+      if(meta.annual!=null&&meta.term!=null)
+        meta.total=Math.round(meta.annual*meta.term*100)/100;
+      return meta;
+    }
+    async function readPDFPages(file){
+      await loadLibrary('PDF.js',
+        'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
+        ()=>!!window.pdfjsLib);
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc=
+        'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+      const task=window.pdfjsLib.getDocument({
+        data:new Uint8Array(await file.arrayBuffer()),
+        cMapUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/',
+        cMapPacked:true
+      });
+      let pdfDocument;
+      try{
+        pdfDocument=await task.promise;
+        if(pdfDocument.numPages>200)throw new Error('請使用 200 頁以內的 PDF。');
+        const pages=[];
+        for(let n=1;n<=pdfDocument.numPages;n++){
+          showMessage('正在讀取第 '+n+'／'+pdfDocument.numPages+' 頁…');
+          getEl('progressBar').querySelector('i').style.width=n/pdfDocument.numPages*100+'%';
+          const page=await pdfDocument.getPage(n);
+          const viewport=page.getViewport({scale:1});
+          const text=await page.getTextContent();
+          const items=text.items.filter(i=>i.str&&i.str.trim()).map(item=>{
+            const transform=window.pdfjsLib.Util.transform(viewport.transform,item.transform);
+            return {s:item.str.trim(),x:transform[4],y:transform[5],w:item.width||0};
+          });
+          const raw=items.map(i=>i.s).join('\n');
+          const visual=groupTextLines(items,2.8).map(line=>line.items.map(i=>i.s).join(' ')).join('\n');
+          pages.push({n,items,raw,normalized:normalizeText(raw+'\n'+visual)});
+          page.cleanup();
+        }
+        return pages;
+      }finally{
+        if(pdfDocument)await pdfDocument.destroy();
+        else await task.destroy();
+      }
+    }
+
+    function selectMilestoneYears(){
+      appState.selected=new Set(appState.rows.filter(r=>[50,60,70,80,90,100].includes(r.age)).map(r=>r.year));
+    }
+    function updateYearCounter(){
+      getEl('yearCount').textContent='已選 '+appState.selected.size+'／'+appState.rows.length+' 個年度';
+    }
+    function renderYearPicker(){
+      getEl('yearList').innerHTML=appState.rows.map(row=>
+        '<label class="year-item"><input type="checkbox" data-year="'+row.year+'" '+
+        (appState.selected.has(row.year)?'checked':'')+'><span>第 '+row.year+' 年<small>'+
+        row.age+' 歲</small></span></label>').join('');
+      updateYearCounter();
+    }
+    async function handleUpload(file){
+      if(processing)return;
+      if(!file){showMessage('請先選擇 PDF 檔案。',true);return;}
+      if(!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf'){
+        showMessage('請選擇 PDF。',true);return;
+      }
+      if(file.size>40*1024*1024){showMessage('請使用 40MB 以內的 PDF。',true);return;}
+      lastFile=file;
+      appState=createEmptyState();diagnosticText='';
+      getEl('yearPanel').classList.add('hidden');
+      getEl('settingsPanel').classList.add('hidden');
+      renderPreview();
+      setBusy(true);
+      showMessage('已收到檔案：'+file.name+'\n正在載入 PDF 解析程式…');
+      getEl('progressBar').classList.remove('hidden');
+      try{
+        const pages=await readPDFPages(file);
+        const full=normalizeText(pages.map(p=>p.raw).join('\n'));
+        if(full.length<100)throw new Error('PDF 沒有足夠可讀文字，掃描 PDF 須先做 OCR。');
+        if(!full.includes('愛伴航')||!full.includes('計劃2'))
+          throw new Error('此版本只支援「愛伴航」計劃 2。');
+        const rows=extractAnnualRows(pages);
+        const meta=extractBasicData(pages,rows);
+        appState={source:file.name,rows,meta,selected:new Set()};
+        selectMilestoneYears();
+        if(!appState.selected.size)rows.slice(0,10).forEach(r=>appState.selected.add(r.year));
+        getEl('yearPanel').classList.remove('hidden');
+        getEl('settingsPanel').classList.remove('hidden');
+        getEl('fileSummary').innerHTML='<span>'+escapeHTML(file.name)+'</span><span>'+
+          rows.length+' 個已提取年度</span><span>投保年齡 '+formatNumber(meta.age)+' 歲</span>';
+        renderYearPicker();renderPreview();
+        const missing=BASIC_FIELDS.filter(b=>meta[b.id]==null||meta[b.id]==='').map(b=>b.label);
+        showMessage(missing.length?'未能確定的欄位顯示「—」：'+missing.join('、'):'');
+      }catch(error){
+        appState=createEmptyState();renderPreview();
+        showMessage('讀取失敗：'+error.message,true);
+        console.error(error,diagnosticText);
+      }finally{
+        getEl('progressBar').classList.add('hidden');
+        setBusy(false);
+      }
+    }
+
+    /* 以下名稱全部為局部，不與 window.top 等衝突。 */
+    function reportTopHTML(){
+      return '<div class="report-top"><div class="brand"><span class="mark">◇</span>保障摘要</div><div class="report-type">CRITICAL ILLNESS SUMMARY</div></div>';
+    }
+    function heroHTML(continued){
+      const title=getEl('posterTitle').value.trim()||'愛伴航 2';
+      return '<header class="hero"><div><small>危疾保障方案'+(continued?' · 續頁':'')+
+        '</small><h1>'+escapeHTML(title)+'</h1></div><aside><span>保障 · 人壽 · 儲蓄</span>'+
+        (appState.meta.term==null?'':appState.meta.term+' 年供款計劃')+'</aside></header>';
+    }
+    function footerHTML(page,total){
+      return '<div class="footer"><span>愛伴航 2 · 保障摘要</span><span>'+
+        (isChecked('showPage')?(page||1)+'／'+(total||1):'')+'</span></div>';
+    }
+    function basicTableHTML(){
+      if(!isChecked('showBasic'))return '';
+      const fields=BASIC_FIELDS.filter(b=>isChecked('basic-'+b.id));
+      if(!fields.length)return '';
+      return '<table class="basic-table"><tbody>'+fields.map(field=>{
+        let value=appState.meta[field.id];
+        if(field.id==='currency')value=escapeHTML(value||'—');
+        else if(field.id==='age')value=value==null?'—':formatNumber(value)+' 歲';
+        else if(field.id==='term')value=value==null?'—':formatNumber(value)+' 年';
+        else value=formatNumber(value);
+        return '<tr class="'+(field.id==='total'?'total':'')+'"><td class="label">'+field.label+
+          '</td><td class="value num">'+value+'</td></tr>';
+      }).join('')+'</tbody></table>';
+    }
+    function sectionHeadHTML(index,title,caption){
+      return '<div class="section-head"><span><span class="index">'+index+'</span>'+title+
+        '</span><small>'+escapeHTML(caption)+'</small></div>';
+    }
+    function chosenColumns(kind){
+      const options=kind==='claim'?[
+        {id:'claimG',key:'claimG',name:'保證金額'},
+        {id:'claimN',key:'claimN',name:'非保證終期分紅',non:true},
+        {id:'claimT',key:'claim',name:'預期總額'}
+      ]:[
+        {id:'cashT',key:'cash',name:'預期退保總額'},
+        {id:'cashG',key:'cashG',name:'保證現金價值'},
+        {id:'cashN',key:'cashN',name:'非保證終期分紅',non:true}
+      ];
+      return options.filter(c=>isChecked(c.id));
+    }
+    function multiContentHTML(){
+      return '<small>每次按原有保額 100%</small><div class="amount num">'+formatNumber(appState.meta.sum)+
+        '</div><div class="times">額外最多 10 次</div><div class="limit">保障至 85 歲</div>'+
+        '<div class="condition">須符合疾病次數、生存期及等候期，並非必定獲賠 10 次。</div>';
+    }
+    function multiSectionHTML(){
+      if(!isChecked('showMulti'))return '';
+      return '<section class="section">'+sectionHeadHTML('01','多重危疾賠償','附條件保障 · '+
+        (appState.meta.currency||'保單貨幣'))+'<table class="benefit"><tbody><tr><td class="multi">'+
+        multiContentHTML()+'</td></tr></tbody></table></section>';
+    }
+    function annualTableHTML(kind,rows){
+      if(!rows.length)return '';
+      const claim=kind==='claim',cols=chosenColumns(kind);
+      if(!cols.length)return '';
+      const showMulti=claim&&isChecked('showMulti');
+      const ageWidth=cols.length>=3?16:24;
+      const multiWidth=showMulti?(cols.length>=3?24:32):0;
+      const colWidth=(100-ageWidth-multiWidth)/cols.length;
+      const colgroup='<col style="width:'+ageWidth+'%">'+
+        cols.map(()=>'<col style="width:'+colWidth+'%">').join('')+
+        (showMulti?'<col style="width:'+multiWidth+'%">':'');
+      const hasNon=cols.some(c=>c.non||c.key==='claim'||c.key==='cash');
+      const caption=(hasNon?'非保證利益可調整，甚至為零 · ':'')+
+        (appState.meta.currency||'保單貨幣');
+      return '<section class="section">'+sectionHeadHTML(claim?'01':'02',
+        claim?'首次危疾／身故賠償':'退保發還金額',caption)+
+        '<table class="benefit"><colgroup>'+colgroup+'</colgroup><thead><tr><th>年齡（歲）</th>'+
+        cols.map(c=>'<th>'+c.name+'</th>').join('')+(showMulti?'<th>額外多重危疾賠償</th>':'')+
+        '</tr></thead><tbody>'+rows.map((row,index)=>
+          '<tr class="'+(!claim&&row.age===100?'last-row':'')+'"><td class="age num">'+row.age+
+          (isChecked('showYearNumber')?'<small>第 '+row.year+' 年</small>':'')+'</td>'+
+          cols.map(c=>'<td class="money num'+(c.non?' nong':'')+'">'+formatNumber(row[c.key])+'</td>').join('')+
+          (showMulti&&index===0?'<td class="multi" rowspan="'+rows.length+'">'+multiContentHTML()+'</td>':'')+
+          '</tr>').join('')+'</tbody></table></section>';
+    }
+    function featureRowHTML(index){
+      const f=FEATURE_ITEMS[index];
+      return '<div class="feature-row"><span class="feature-index">'+(index+1)+
+        '.</span><div class="feature-text">'+escapeHTML(f.text)+
+        (f.draft?'<span class="draft-tag">待核實</span>':'')+'</div></div>';
+    }
+    function featuresHTML(indexes){
+      if(!isChecked('showFeatures'))return '';
+      const selected=indexes||FEATURE_ITEMS.map((_,i)=>i);
+      return '<section class="section">'+sectionHeadHTML('03','方案特點','按提供圖片整理')+
+        '<div class="feature-list">'+selected.map(featureRowHTML).join('')+'</div></section>';
+    }
+    function renderPreview(){
+      let html=reportTopHTML()+heroHTML(false);
+      if(!appState.rows.length){
+        html+='<div class="empty">'+(processing?'正在讀取計劃書…':'上載計劃書後生成海報')+'</div>';
+        getEl('previewBadge').textContent='尚未提取';
+      }else{
+        const rows=selectedRows();
+        html+=basicTableHTML();
+        if(isChecked('showClaim')&&chosenColumns('claim').length&&rows.length)
+          html+=annualTableHTML('claim',rows);
+        else if(isChecked('showMulti'))html+=multiSectionHTML();
+        if(isChecked('showCash')&&chosenColumns('cash').length&&rows.length)
+          html+=annualTableHTML('cash',rows);
+        html+=featuresHTML()+footerHTML(1,1);
+        getEl('previewBadge').textContent='已選 '+rows.length+' 個年度';
+      }
+      getEl('reportSheet').innerHTML=html;
+      resizePreview();
+    }
+    function resizePreview(){
+      if(resizeFrame)cancelAnimationFrame(resizeFrame);
+      resizeFrame=requestAnimationFrame(()=>{
+        const width=getEl('scaleWrap').clientWidth;
+        const scale=Math.min(1,width/794);
+        getEl('reportSheet').style.transform='scale('+scale+')';
+        getEl('reportSheet').style.marginLeft=width>794?(width-794)/2+'px':'0';
+        getEl('scaleWrap').style.height=getEl('reportSheet').offsetHeight*scale+'px';
+      });
+    }
+
+    function createHTMLNode(html){
+      const wrapper=document.createElement('div');
+      wrapper.innerHTML=html;
+      return wrapper.firstElementChild;
+    }
+    function buildExportPages(){
+      const host=getEl('exportHost');host.innerHTML='';
+      const pages=[];let current;
+      function newPage(){
+        current=document.createElement('article');current.className='sheet';
+        current.innerHTML='<div class="page-body">'+reportTopHTML()+heroHTML(pages.length>0)+
+          '</div>'+footerHTML(1,1);
+        host.appendChild(current);pages.push(current);
+      }
+      function body(){return current.querySelector('.page-body');}
+      function fits(){return body().scrollHeight<=body().clientHeight+1;}
+      function addBlock(html){
+        if(!html)return;
+        const element=createHTMLNode(html);body().appendChild(element);
+        if(!fits()){
+          element.remove();newPage();body().appendChild(element);
+          if(!fits())throw new Error('內容超過一頁，請減少海報欄位。');
+        }
+      }
+      function addAnnualTable(kind,rows){
+        let offset=0;
+        while(offset<rows.length){
+          let accepted=0,live=null;
+          for(let count=1;count<=rows.length-offset;count++){
+            if(live)live.remove();
+            const candidate=createHTMLNode(annualTableHTML(kind,rows.slice(offset,offset+count)));
+            body().appendChild(candidate);
+            if(fits()){accepted=count;live=candidate;}
+            else{
+              candidate.remove();live=null;
+              if(accepted){
+                live=createHTMLNode(annualTableHTML(kind,rows.slice(offset,offset+accepted)));
+                body().appendChild(live);
+              }
+              break;
+            }
+          }
+          if(!accepted){
+            newPage();
+            const element=createHTMLNode(annualTableHTML(kind,[rows[offset]]));
+            body().appendChild(element);
+            if(!fits())throw new Error('表格無法排入 A4。');
+            accepted=1;
+          }
+          offset+=accepted;
+          if(offset<rows.length)newPage();
+        }
+      }
+      newPage();addBlock(basicTableHTML());
+      const rows=selectedRows();
+      if(isChecked('showClaim')&&chosenColumns('claim').length&&rows.length)
+        addAnnualTable('claim',rows);
+      else if(isChecked('showMulti'))addBlock(multiSectionHTML());
+      if(isChecked('showCash')&&chosenColumns('cash').length&&rows.length)
+        addAnnualTable('cash',rows);
+      if(isChecked('showFeatures')){
+        let container,list;
+        function startFeatures(){
+          container=createHTMLNode(featuresHTML([]));body().appendChild(container);
+          list=container.querySelector('.feature-list');
+        }
+        startFeatures();
+        FEATURE_ITEMS.forEach((_,index)=>{
+          let row=createHTMLNode(featureRowHTML(index));list.appendChild(row);
+          if(!fits()){
+            row.remove();
+            if(!list.children.length)container.remove();
+            newPage();startFeatures();
+            row=createHTMLNode(featureRowHTML(index));list.appendChild(row);
+            if(!fits())throw new Error('方案特點無法排入 A4。');
+          }
+        });
+      }
+      pages.forEach((page,index)=>{
+        page.querySelector('.footer').outerHTML=footerHTML(index+1,pages.length);
+      });
+      return pages;
+    }
+    function downloadBlob(blob,name){
+      const url=URL.createObjectURL(blob);
+      const link=document.createElement('a');
+      link.href=url;link.download=name;
+      document.body.appendChild(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),15000);
+    }
+    function closeImageGallery(){
+      getEl('imageDialog').classList.add('hidden');
+      getEl('imageGrid').innerHTML='';
+      imageObjectURLs.forEach(url=>URL.revokeObjectURL(url));
+      imageObjectURLs.length=0;
+    }
+    function validateExport(){
+      if(!appState.rows.length)throw new Error('請先上載計劃書。');
+      const wantsTables=(isChecked('showClaim')&&chosenColumns('claim').length>0)
+        ||(isChecked('showCash')&&chosenColumns('cash').length>0);
+      if(wantsTables&&!appState.selected.size)throw new Error('請選擇生成年度，或關閉年度金額表。');
+      const content=(isChecked('showBasic')&&BASIC_FIELDS.some(b=>isChecked('basic-'+b.id)))
+        ||wantsTables||isChecked('showMulti')||isChecked('showFeatures');
+      if(!content)throw new Error('請選擇至少一項海報內容。');
+    }
+    async function exportPoster(kind){
+      if(processing)return;
+      try{validateExport();}catch(error){showMessage(error.message,true);return;}
+      setBusy(true);
+      try{
+        showMessage('正在載入匯出程式…');
+        await loadLibrary('html2canvas',
+          'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
+          ()=>!!window.html2canvas);
+        if(kind==='pdf')await loadLibrary('jsPDF',
+          'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
+          ()=>!!(window.jspdf&&window.jspdf.jsPDF));
+        if(document.fonts)await document.fonts.ready;
+        const pages=buildExportPages();
+        const pdf=kind==='pdf'?new window.jspdf.jsPDF({
+          unit:'mm',format:'a4',orientation:'portrait',compress:true
+        }):null;
+        if(kind==='png')closeImageGallery();
+        for(let i=0;i<pages.length;i++){
+          showMessage('正在生成第 '+(i+1)+'／'+pages.length+' 頁…');
+          const canvas=await window.html2canvas(pages[i],{
+            scale:2,backgroundColor:'#ffffff',windowWidth:1200,
+            scrollX:0,scrollY:0,logging:false
+          });
+          try{
+            if(pdf){
+              if(i)pdf.addPage();
+              pdf.addImage(canvas.toDataURL('image/jpeg',.97),'JPEG',0,0,210,297,undefined,'FAST');
+            }else{
+              const blob=await new Promise((resolve,reject)=>{
+                canvas.toBlob(b=>b?resolve(b):reject(new Error('PNG 生成失敗。')),'image/png');
+              });
+              const url=URL.createObjectURL(blob);imageObjectURLs.push(url);
+              const card=document.createElement('div');card.className='image-card';
+              const img=document.createElement('img');img.src=url;img.alt='海報第 '+(i+1)+' 頁';
+              const link=document.createElement('a');
+              link.href=url;link.download='危疾保障海報_'+String(i+1).padStart(2,'0')+'.png';
+              link.textContent='下載第 '+(i+1)+' 頁 PNG';
+              const text=document.createElement('p');text.textContent='可長按圖片儲存';
+              card.appendChild(img);card.appendChild(link);card.appendChild(text);
+              getEl('imageGrid').appendChild(card);
+            }
+          }finally{canvas.width=0;canvas.height=0;}
+          await new Promise(resolve=>setTimeout(resolve,0));
+        }
+        if(pdf)downloadBlob(pdf.output('blob'),'危疾保障摘要.pdf');
+        else getEl('imageDialog').classList.remove('hidden');
+        showMessage('');
+      }catch(error){
+        if(kind==='png')closeImageGallery();
+        showMessage('匯出失敗：'+error.message,true);
+      }finally{getEl('exportHost').innerHTML='';setBusy(false);}
+    }
+
+    /* 操作先綁定，PDF程式庫待上載時才載入。 */
+    try{
+      getEl('basicOptions').innerHTML=BASIC_FIELDS.map(field=>
+        '<label class="check"><input type="checkbox" id="basic-'+field.id+
+        '" checked>'+field.label+'</label>').join('');
+
+      getEl('fileInput').addEventListener('change',function(event){
+        const file=event.target.files[0];
+        if(file)handleUpload(file);
+      });
+      getEl('readButton').addEventListener('click',()=>{
+        handleUpload(getEl('fileInput').files[0]||lastFile);
+      });
+      ['dragenter','dragover'].forEach(name=>getEl('dropZone').addEventListener(name,event=>{
+        event.preventDefault();getEl('dropZone').style.background='#f5ecdc';
+      }));
+      ['dragleave','drop'].forEach(name=>getEl('dropZone').addEventListener(name,event=>{
+        event.preventDefault();getEl('dropZone').style.background='';
+      }));
+      getEl('dropZone').addEventListener('drop',event=>{
+        const file=event.dataTransfer.files[0];if(file)handleUpload(file);
+      });
+      getEl('yearList').addEventListener('change',event=>{
+        const input=event.target;
+        if(!input.hasAttribute('data-year'))return;
+        const year=Number(input.getAttribute('data-year'));
+        if(input.checked)appState.selected.add(year);
+        else appState.selected.delete(year);
+        updateYearCounter();renderPreview();
+      });
+      getEl('allYears').onclick=()=>{
+        appState.selected=new Set(appState.rows.map(r=>r.year));
+        renderYearPicker();renderPreview();
+      };
+      getEl('noYears').onclick=()=>{
+        appState.selected.clear();renderYearPicker();renderPreview();
+      };
+      getEl('milestones').onclick=()=>{
+        selectMilestoneYears();renderYearPicker();renderPreview();
+      };
+      getEl('settingsPanel').addEventListener('input',renderPreview);
+      getEl('pdfButton').onclick=()=>exportPoster('pdf');
+      getEl('pngButton').onclick=()=>exportPoster('png');
+      getEl('closeImages').onclick=closeImageGallery;
+      getEl('imageDialog').addEventListener('click',event=>{
+        if(event.target===getEl('imageDialog'))closeImageGallery();
+      });
+      document.addEventListener('keydown',event=>{
+        if(event.key==='Escape')closeImageGallery();
+      });
+      getEl('clearButton').onclick=()=>{
+        if(processing)return;
+        appState=createEmptyState();lastFile=null;
+        getEl('fileInput').value='';
+        getEl('yearPanel').classList.add('hidden');
+        getEl('settingsPanel').classList.add('hidden');
+        getEl('yearList').innerHTML='';
+        closeImageGallery();showMessage('');
+        renderPreview();updateExportButtons();
+      };
+      if(window.ResizeObserver){
+        const observer=new ResizeObserver(resizePreview);
+        observer.observe(getEl('scaleWrap').parentElement);
+        observer.observe(getEl('reportSheet'));
+      }else window.addEventListener('resize',resizePreview);
+      if(document.fonts)document.fonts.ready.then(resizePreview);
+      renderPreview();updateExportButtons();showMessage('');
+    }catch(error){
+      showMessage('初始化失敗：'+error.message,true);
+    }
+  })();
+  </script>
+  </body>
+  </html>
