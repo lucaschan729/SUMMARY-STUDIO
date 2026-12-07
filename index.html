@@ -358,11 +358,8 @@
   </header>
 
   <main>
-    <nav class="nav" aria-label="操作步驟">
-      <button type="button" data-go="uploadPanel"><b>1</b><div><span>上載保單</span><small>選擇 PDF 檔案</small></div></button>
-      <button type="button" data-go="yearPanel" disabled><b>2</b><div><span>選擇年度</span><small>重點年度或自選</small></div></button>
-      <button type="button" data-go="settingsPanel" disabled><b>3</b><div><span>海報內容</span><small>揀選要顯示的項目</small></div></button>
-      <button type="button" data-go="previewPanel"><b>4</b><div><span>預覽下載</span><small>PDF 或 Excel</small></div></button>
+    <nav class="nav" aria-label="快速前往">
+      <button type="button" data-go="previewPanel"><b>↓</b><div><span>預覽下載</span><small>PDF 或 Excel</small></div></button>
     </nav>
 
     <div class="workspace">
@@ -649,19 +646,10 @@
     }
 
     function updateNav(){
-      const d1 = state.rows.length > 0;
-      const d2 = d1 && state.selected.size > 0;
-      const d3 = d2 && hasContent();
-      const done = [d1,d2,d3,false];
-      let active = done.findIndex(value => !value);
-      if(active < 0)active = 3;
-      document.querySelectorAll('.nav button').forEach((button,index) => {
-        button.classList.toggle('done',done[index]);
-        button.classList.toggle('active',index === active);
-        button.querySelector('b').textContent = done[index] ? '✓' : String(index+1);
-        if(index === active)button.setAttribute('aria-current','step');
-        else button.removeAttribute('aria-current');
-      });
+      const button = document.querySelector('.nav button');
+      if(!button)return;
+      button.classList.add('active');
+      button.setAttribute('aria-current','step');
     }
 
     function sync(){
@@ -685,11 +673,6 @@
       $('pdfButton').disabled = disabled;
       $('excelButton').disabled = disabled;
       $('diagnosticButton').disabled = busy;
-      document.querySelectorAll('.nav button').forEach(button => {
-        if(['yearPanel','settingsPanel'].includes(button.dataset.go)){
-          button.disabled = !state.rows.length;
-        }
-      });
       updateNav();
       $('previewScroll').setAttribute('aria-busy',String(busy));
     }
@@ -1110,6 +1093,10 @@
       + '<path d="M10.5 22.5 H16 L18.5 15.5 L22 29 L24.5 22.5 H29.5" fill="none" stroke="#e6c77a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
       + '</svg>';
 
+    /* 區塊編號：按實際顯示順序由 01 開始連續編號 */
+    let sectionNo = 0;
+    const nextIndex = () => String(++sectionNo).padStart(2,'0');
+
     const bigNumbers = text => esc(text).replace(/\d+/g,m => '<span class="tn">'+m+'</span>');
 
     function reportTop(){
@@ -1133,7 +1120,7 @@
     }
 
     function sectionHead(index,title,caption){
-      return '<div class="section-head"><span><span class="index">'+index+'</span>'+title
+      return '<div class="section-head"><span><span class="index">'+nextIndex()+'</span>'+title
         + '</span><small>'+esc(caption || '')+'</small></div>';
     }
 
@@ -1168,7 +1155,7 @@
     }
 
     function multiSection(){
-      return '<section class="section">'+sectionHead('01','多重危疾賠償','附條件保障')
+      return '<section class="section">'+sectionHead('','多重危疾賠償','附條件保障')
         + '<table class="benefit"><tbody><tr><td class="multi">'+multiContent()
         + '</td></tr></tbody></table></section>';
     }
@@ -1182,7 +1169,7 @@
       const multiWidth = multi?(cols.length>=3?24:32):0;
       const columnWidth = (100-ageWidth-multiWidth)/cols.length;
       return '<section class="section">'
-        + sectionHead(claim?'01':'02',claim?'首次危疾／身故賠償':'退保發還金額','')
+        + sectionHead('',claim?'首次危疾／身故賠償':'退保發還金額','')
         + '<table class="benefit"><colgroup><col style="width:'+ageWidth+'%">'
         + cols.map(() => '<col style="width:'+columnWidth+'%">').join('')
         + (multi?'<col style="width:'+multiWidth+'%">':'')
@@ -1200,7 +1187,7 @@
     }
 
     function featureSection(){
-      return '<section class="section">'+sectionHead('03','方案特點','')
+      return '<section class="section">'+sectionHead('','方案特點','')
         + FEATURES.map((text,index) => '<div class="feature-row"><span class="feature-index">'
           + (index+1)+'.</span><div class="feature-text">'+esc(text)+'</div></div>').join('')
         + '</section>';
@@ -1209,6 +1196,7 @@
     function buildPage(){
       const host = $('exportHost');
       host.replaceChildren();
+      sectionNo = 0;
       const rows = state.rows.filter(row => state.selected.has(row.year));
       let html = reportTop()+hero()+basicTable();
       if(on('showClaim') && columns('claim').length && rows.length){
@@ -1324,7 +1312,7 @@
       return true;
     }
 
-    /* ===== 匯出 PDF（新分頁只放海報，A4 單頁向量） ===== */
+    /* ===== 匯出 PDF（新分頁只放海報，自動撐滿或縮到剛好一頁 A4，向量） ===== */
     async function exportPDF(){
       if(!canExport())return;
       if(previewDirty)renderPreview();
@@ -1349,16 +1337,32 @@
         }
         await nextFrame();
         const page = buildPage();
-        const H = Number(page.dataset.h) || page.offsetHeight || CONFIG.height;
-        const W = CONFIG.width;
-        const scale = Math.min(1,1122/H);                 // 太長就縮小，確保一頁 A4
-        const left = Math.max(0,W*(1-scale)/2);           // 縮小後水平置中
         const css = Array.from(document.querySelectorAll('style'))
           .map(style => style.textContent).join('\n');
         const html = page.outerHTML;
         const title = safeFilename()+'_'+conv('保障摘要');
         const btnText = conv('列印／儲存為 PDF');
         const tipText = conv('按上面按鈕後，目的地選「另存為 PDF」，紙張 A4，邊距「無」，勾選「背景圖形」。iPad：在預覽縮圖上用兩指放大，再按分享，選「儲存到檔案」。');
+
+        const fitScript = '(function(){'
+          + 'var P=1122;'
+          + 'function fit(){'
+          +   'var sh=document.querySelector(".sheet"),wrap=document.querySelector(".wrap");'
+          +   'if(!sh||!wrap)return;'
+          +   'wrap.style.transform="none";wrap.style.left="0px";'
+          +   'sh.style.height="auto";sh.style.setProperty("--g","0px");'
+          +   'var h=sh.offsetHeight;'
+          +   'if(h>P){var s=P/h;wrap.style.transform="scale("+s+")";wrap.style.left=(794*(1-s)/2)+"px";return;}'
+          +   'var lo=0,hi=60;'
+          +   'for(var i=0;i<14;i++){var m=(lo+hi)/2;sh.style.setProperty("--g",m+"px");if(sh.offsetHeight<=P)lo=m;else hi=m;}'
+          +   'sh.style.setProperty("--g",lo+"px");sh.style.height=P+"px";'
+          + '}'
+          + 'window.fitPage=fit;'
+          + 'window.addEventListener("load",function(){'
+          +   'fit();'
+          +   'if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){fit();setTimeout(fit,300);});'
+          + '});'
+          + '})();';
 
         win.document.open();
         win.document.write('<!DOCTYPE html><html lang="zh-HK"><head><meta charset="UTF-8">'
@@ -1372,16 +1376,24 @@
           + '.bar{width:794px;box-sizing:border-box;padding:14px 20px;background:#0e1a33;color:#fff;font:14px/1.7 -apple-system,sans-serif}'
           + '.bar button{font:inherit;font-weight:700;padding:10px 20px;border:0;border-radius:10px;background:#c9a24b;color:#0e1a33;margin-bottom:8px}'
           + '.paper{position:relative;width:794px;height:1122px;overflow:hidden;background:#fff;margin:0 auto}'
-          + '.wrap{position:absolute;top:0;left:'+left+'px;width:'+W+'px;transform-origin:top left;transform:scale('+scale+')}'
-          + '.wrap .sheet{transform:none!important;margin:0!important;box-shadow:none!important;min-height:0}'
+          + '.wrap{position:absolute;top:0;left:0;width:794px;transform-origin:top left}'
+          + '.wrap .sheet{--g:0px;transform:none!important;margin:0!important;box-shadow:none!important;min-height:0!important}'
+          /* 可伸展的垂直間距：--g 由腳本自動計算 */
+          + '.wrap .section{margin-top:calc(16px + var(--g)*0.6)!important}'
+          + '.wrap .benefit td{padding-top:calc(9px + var(--g))!important;padding-bottom:calc(9px + var(--g))!important}'
+          + '.wrap .benefit th{padding-top:calc(10px + var(--g)*0.5)!important;padding-bottom:calc(10px + var(--g)*0.5)!important}'
+          + '.wrap .feature-row{padding-top:calc(9px + var(--g))!important;padding-bottom:calc(9px + var(--g))!important}'
+          + '.wrap .bcell{padding-top:calc(11px + var(--g)*0.6)!important;padding-bottom:calc(11px + var(--g)*0.6)!important}'
+          + '.wrap .report-top{margin-bottom:calc(14px + var(--g)*0.6)!important}'
           + '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}'
           + '@media print{'
           +   '.bar{display:none!important}'
           +   'html,body{width:794px;height:1122px;overflow:hidden;background:#fff}'
           + '}'
           + '</style></head><body>'
-          + '<div class="bar"><button type="button" onclick="window.print()">'+esc(btnText)+'</button><div>'+esc(tipText)+'</div></div>'
+          + '<div class="bar"><button type="button" onclick="window.fitPage&&window.fitPage();window.print()">'+esc(btnText)+'</button><div>'+esc(tipText)+'</div></div>'
           + '<div class="paper"><div class="wrap">'+html+'</div></div>'
+          + '<script>'+fitScript+'<\/script>'
           + '</body></html>');
         win.document.close();
         message('已開啟海報分頁，請在新分頁按「列印／儲存為 PDF」。','success');
