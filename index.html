@@ -201,6 +201,8 @@
     box-shadow:0 10px 28px rgba(16,24,40,.06);
   }
   .toolbar strong{font-family:var(--serif);font-size:17px;color:var(--ui-navy);letter-spacing:1px}
+  .paper-seg{min-width:110px}
+  .paper-seg button{padding:8px 10px}
   .preview-panel{scroll-margin-top:90px}
   .preview-scroll{padding:22px;overflow:auto;min-height:500px;border-radius:20px;background:#e2e7ef;border:1px solid #dce2ec}
   .placeholder{display:grid;place-items:center;background:white;min-height:470px;border-radius:15px;padding:25px;text-align:center}
@@ -480,6 +482,10 @@
         <div class="toolbar">
           <div><strong>海報預覽</strong></div>
           <div class="actions">
+            <div class="seg paper-seg" id="paperMode" role="group" aria-label="紙張大小">
+              <button type="button" data-paper="A4" class="on">A4</button>
+              <button type="button" data-paper="A3">A3</button>
+            </div>
             <button class="btn primary" id="pdfButton" disabled>下載 PDF</button>
             <button class="btn gold" id="excelButton" disabled>匯出 Excel</button>
           </div>
@@ -603,6 +609,7 @@
     let resizeFrame = null;
     let previewDirty = false;
     let previewValid = true;
+    let paper = 'A4';
     const libraryPromises = new Map();
 
     function message(text,type=''){
@@ -1312,7 +1319,7 @@
       return true;
     }
 
-    /* ===== 匯出 PDF（新分頁只放海報，自動撐滿或縮到剛好一頁 A4，向量） ===== */
+    /* ===== 匯出 PDF（新分頁只放海報，A4／A3，自動撐滿或縮到剛好一頁，向量） ===== */
     async function exportPDF(){
       if(!canExport())return;
       if(previewDirty)renderPreview();
@@ -1337,22 +1344,30 @@
         }
         await nextFrame();
         const page = buildPage();
+
+        // 紙張：A4 = 794×1122 px，A3 = 1123×1586 px（96dpi）
+        const isA3 = paper === 'A3';
+        const PW = isA3 ? 1123 : 794;
+        const PH = isA3 ? 1586 : 1122;
+        const K  = PW / 794;               // 版面放大倍數
+        const paperName = isA3 ? 'A3' : 'A4';
+
         const css = Array.from(document.querySelectorAll('style'))
           .map(style => style.textContent).join('\n');
         const html = page.outerHTML;
-        const title = safeFilename()+'_'+conv('保障摘要');
-        const btnText = conv('列印／儲存為 PDF');
-        const tipText = conv('按上面按鈕後，目的地選「另存為 PDF」，紙張 A4，邊距「無」，勾選「背景圖形」。iPad：在預覽縮圖上用兩指放大，再按分享，選「儲存到檔案」。');
+        const title = safeFilename()+'_'+conv('保障摘要')+'_'+paperName;
+        const btnText = conv('列印／儲存為 PDF（'+paperName+'）');
+        const tipText = conv('按上面按鈕後，目的地選「另存為 PDF」，紙張選 '+paperName+'，邊距「無」，縮放「100%」，勾選「背景圖形」。iPad：在預覽縮圖上用兩指放大，再按分享，選「儲存到檔案」。');
 
         const fitScript = '(function(){'
-          + 'var P=1122;'
+          + 'var P=1122,K='+K+';'
           + 'function fit(){'
           +   'var sh=document.querySelector(".sheet"),wrap=document.querySelector(".wrap");'
           +   'if(!sh||!wrap)return;'
-          +   'wrap.style.transform="none";wrap.style.left="0px";'
+          +   'wrap.style.transform="scale("+K+")";wrap.style.left="0px";'
           +   'sh.style.height="auto";sh.style.setProperty("--g","0px");'
           +   'var h=sh.offsetHeight;'
-          +   'if(h>P){var s=P/h;wrap.style.transform="scale("+s+")";wrap.style.left=(794*(1-s)/2)+"px";return;}'
+          +   'if(h>P){var s=P/h;wrap.style.transform="scale("+(K*s)+")";wrap.style.left=(794*K*(1-s)/2)+"px";return;}'
           +   'var lo=0,hi=60;'
           +   'for(var i=0;i<14;i++){var m=(lo+hi)/2;sh.style.setProperty("--g",m+"px");if(sh.offsetHeight<=P)lo=m;else hi=m;}'
           +   'sh.style.setProperty("--g",lo+"px");sh.style.height=P+"px";'
@@ -1366,16 +1381,16 @@
 
         win.document.open();
         win.document.write('<!DOCTYPE html><html lang="zh-HK"><head><meta charset="UTF-8">'
-          + '<meta name="viewport" content="width=794">'
+          + '<meta name="viewport" content="width='+PW+'">'
           + '<title>'+esc(title)+'</title>'
           + '<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">'
           + '<style>'+css+'</style>'
           + '<style>'
-          + '@page{size:A4;margin:0}'
+          + '@page{size:'+paperName+';margin:0}'
           + 'html,body{margin:0;padding:0;background:#e2e7ef}'
-          + '.bar{width:794px;box-sizing:border-box;padding:14px 20px;background:#0e1a33;color:#fff;font:14px/1.7 -apple-system,sans-serif}'
+          + '.bar{width:'+PW+'px;box-sizing:border-box;padding:14px 20px;background:#0e1a33;color:#fff;font:14px/1.7 -apple-system,sans-serif}'
           + '.bar button{font:inherit;font-weight:700;padding:10px 20px;border:0;border-radius:10px;background:#c9a24b;color:#0e1a33;margin-bottom:8px}'
-          + '.paper{position:relative;width:794px;height:1122px;overflow:hidden;background:#fff;margin:0 auto}'
+          + '.paper{position:relative;width:'+PW+'px;height:'+PH+'px;overflow:hidden;background:#fff;margin:0 auto}'
           + '.wrap{position:absolute;top:0;left:0;width:794px;transform-origin:top left}'
           + '.wrap .sheet{--g:0px;transform:none!important;margin:0!important;box-shadow:none!important;min-height:0!important}'
           /* 可伸展的垂直間距：--g 由腳本自動計算 */
@@ -1388,7 +1403,7 @@
           + '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}'
           + '@media print{'
           +   '.bar{display:none!important}'
-          +   'html,body{width:794px;height:1122px;overflow:hidden;background:#fff}'
+          +   'html,body{width:'+PW+'px;height:'+PH+'px;overflow:hidden;background:#fff}'
           + '}'
           + '</style></head><body>'
           + '<div class="bar"><button type="button" onclick="window.fitPage&&window.fitPage();window.print()">'+esc(btnText)+'</button><div>'+esc(tipText)+'</div></div>'
@@ -1396,7 +1411,7 @@
           + '<script>'+fitScript+'<\/script>'
           + '</body></html>');
         win.document.close();
-        message('已開啟海報分頁，請在新分頁按「列印／儲存為 PDF」。','success');
+        message('已開啟 '+paperName+' 海報分頁，請在新分頁按「列印／儲存為 PDF」。','success');
       }catch(error){
         try{ win.close(); }catch(e){}
         message('匯出失敗：'+errorText(error),'error');
@@ -1817,6 +1832,14 @@
         schedulePreview();
       });
       $('settingsPanel').addEventListener('input',schedulePreview);
+
+      $('paperMode').addEventListener('click',event => {
+        const button = event.target.closest('button[data-paper]');
+        if(!button) return;
+        paper = button.dataset.paper;
+        document.querySelectorAll('#paperMode button').forEach(b =>
+          b.classList.toggle('on',b===button));
+      });
       $('pdfButton').addEventListener('click',exportPDF);
       $('excelButton').addEventListener('click',exportExcel);
 
