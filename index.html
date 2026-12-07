@@ -353,7 +353,7 @@
       </div>
       <div class="eyebrow">CRITICAL ILLNESS · SUMMARY STUDIO</div>
       <h1>危疾計劃書<em> · 海報工具</em></h1>
-      <p>上載計劃書，選擇年度與內容，再匯出高清 PDF 海報或 Excel 報表。</p>
+      <p>上載計劃書，選擇年度與內容，再匯出 PDF 海報或 Excel 報表。</p>
     </div>
   </header>
 
@@ -394,7 +394,7 @@
           <button class="btn small hidden" id="diagnosticButton" style="margin-top:10px">下載解析診斷</button>
           <details class="help">
             <summary>檔案處理及使用限制</summary>
-            <p>PDF 在瀏覽器內處理，本頁程式不會將 PDF 上傳至伺服器。解析及匯出程式庫從 CDN 載入，需要網絡。本工具只支援指定計劃的可讀文字 PDF，解析結果仍須核對。</p>
+            <p>PDF 在瀏覽器內處理，本頁程式不會將 PDF 上傳至伺服器。解析及 Excel 匯出程式庫從 CDN 載入，需要網絡。本工具只支援指定計劃的可讀文字 PDF，解析結果仍須核對。</p>
           </details>
         </section>
 
@@ -483,7 +483,7 @@
         <div class="toolbar">
           <div><strong>海報預覽</strong></div>
           <div class="actions">
-            <button class="btn primary" id="pdfButton" disabled>下載高清 PDF</button>
+            <button class="btn primary" id="pdfButton" disabled>下載 PDF</button>
             <button class="btn gold" id="excelButton" disabled>匯出 Excel</button>
           </div>
         </div>
@@ -527,15 +527,11 @@
     const CONFIG = Object.freeze({
       width:794,
       height:1123,
-      maxScale:4,
-      maxCanvasPixels:16000000,
       maxBytes:40 * 1024 * 1024,
       maxPages:200,
       pdfUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
       workerUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',
       cmapUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/',
-      canvasUrl:'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
-      jsPdfUrl:'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
       excelUrl:'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'
     });
 
@@ -1328,7 +1324,7 @@
       return true;
     }
 
-    /* ===== 匯出高清 PDF ===== */
+    /* ===== 匯出 PDF（新分頁只放海報，A4 單頁向量） ===== */
     async function exportPDF(){
       if(!canExport())return;
       if(previewDirty)renderPreview();
@@ -1337,60 +1333,65 @@
         return;
       }
       clearTimeout(previewTimer);
-      setBusy(true);
-      progress(0);
+      // 必須在點擊後立即開新分頁，否則會被瀏覽器當作彈出視窗擋住
+      const win = window.open('','_blank');
+      if(!win){
+        message('瀏覽器擋住了新分頁，請允許此網站的彈出視窗後再按一次。','error');
+        return;
+      }
       try{
-        message('正在載入匯出程式…');
-        await Promise.all([
-          loadLibrary('html2canvas',CONFIG.canvasUrl,() => typeof window.html2canvas==='function'),
-          loadLibrary('jsPDF',CONFIG.jsPdfUrl,() => !!window.jspdf?.jsPDF)
-        ]);
+        win.document.write('<!DOCTYPE html><meta charset="UTF-8"><title>準備中</title>'
+          + '<p style="font:16px sans-serif;padding:24px">正在準備 PDF…</p>');
+        message('正在準備 PDF…');
         if(document.fonts){
           try{ await document.fonts.load('900 40px "Noto Serif TC"','愛伴航 2保障摘要0123456789'); }catch(e){}
           await document.fonts.ready;
         }
         await nextFrame();
         const page = buildPage();
-        await nextFrame();
-        const W = CONFIG.width;
         const H = Number(page.dataset.h) || page.offsetHeight || CONFIG.height;
-        const scale = Math.max(2,Math.min(CONFIG.maxScale,Math.sqrt(CONFIG.maxCanvasPixels/(W*H))));
-        message('正在生成高清 PDF（'+scale.toFixed(1)+' 倍解析度），請勿關閉此頁…');
-        progress(30);
-        await nextFrame();
-        const canvas = await window.html2canvas(page,{
-          scale,
-          useCORS:true,
-          backgroundColor:'#ffffff',
-          width:W,
-          height:H,
-          windowWidth:W+40,
-          windowHeight:H+40,
-          scrollX:0,
-          scrollY:0,
-          logging:false
-        });
-        progress(75);
-        try{
-          const mmH = 210*canvas.height/canvas.width;
-          const pdf = new window.jspdf.jsPDF({
-            unit:'mm',format:[210,mmH],orientation:'portrait',compress:true
-          });
-          pdf.addImage(canvas.toDataURL('image/jpeg',0.99),'JPEG',0,0,210,mmH);
-          download(pdf.output('blob'),safeFilename()+'_'+conv('保障摘要')+'.pdf');
-        }finally{
-          canvas.width = 0;
-          canvas.height = 0;
-        }
-        message('高清 PDF 已生成，已發出下載請求。','success');
+        const W = CONFIG.width;
+        const scale = Math.min(1,1122/H);                 // 太長就縮小，確保一頁 A4
+        const left = Math.max(0,W*(1-scale)/2);           // 縮小後水平置中
+        const css = Array.from(document.querySelectorAll('style'))
+          .map(style => style.textContent).join('\n');
+        const html = page.outerHTML;
+        const title = safeFilename()+'_'+conv('保障摘要');
+        const btnText = conv('列印／儲存為 PDF');
+        const tipText = conv('按上面按鈕後，目的地選「另存為 PDF」，紙張 A4，邊距「無」，勾選「背景圖形」。iPad：在預覽縮圖上用兩指放大，再按分享，選「儲存到檔案」。');
+
+        win.document.open();
+        win.document.write('<!DOCTYPE html><html lang="zh-HK"><head><meta charset="UTF-8">'
+          + '<meta name="viewport" content="width=794">'
+          + '<title>'+esc(title)+'</title>'
+          + '<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">'
+          + '<style>'+css+'</style>'
+          + '<style>'
+          + '@page{size:A4;margin:0}'
+          + 'html,body{margin:0;padding:0;background:#e2e7ef}'
+          + '.bar{width:794px;box-sizing:border-box;padding:14px 20px;background:#0e1a33;color:#fff;font:14px/1.7 -apple-system,sans-serif}'
+          + '.bar button{font:inherit;font-weight:700;padding:10px 20px;border:0;border-radius:10px;background:#c9a24b;color:#0e1a33;margin-bottom:8px}'
+          + '.paper{position:relative;width:794px;height:1122px;overflow:hidden;background:#fff;margin:0 auto}'
+          + '.wrap{position:absolute;top:0;left:'+left+'px;width:'+W+'px;transform-origin:top left;transform:scale('+scale+')}'
+          + '.wrap .sheet{transform:none!important;margin:0!important;box-shadow:none!important;min-height:0}'
+          + '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+          + '@media print{'
+          +   '.bar{display:none!important}'
+          +   'html,body{width:794px;height:1122px;overflow:hidden;background:#fff}'
+          + '}'
+          + '</style></head><body>'
+          + '<div class="bar"><button type="button" onclick="window.print()">'+esc(btnText)+'</button><div>'+esc(tipText)+'</div></div>'
+          + '<div class="paper"><div class="wrap">'+html+'</div></div>'
+          + '</body></html>');
+        win.document.close();
+        message('已開啟海報分頁，請在新分頁按「列印／儲存為 PDF」。','success');
       }catch(error){
+        try{ win.close(); }catch(e){}
         message('匯出失敗：'+errorText(error),'error');
         console.error(error);
       }finally{
         $('exportHost').replaceChildren();
         progress(null);
-        setBusy(false);
-        if(previewDirty)renderPreview();
       }
     }
 
@@ -1421,7 +1422,7 @@
         wb.creator = conv('危疾計劃書海報工具');
         wb.created = new Date();
 
-        /* ---------- 工作表 1 ---------- */
+        /* ---------- 工作表 1：12 欄等寬網格（B~M），兩側 A、N 為留白 ---------- */
         const ws = wb.addWorksheet(conv('保障摘要'),{
           views:[{showGridLines:false}],
           properties:{tabColor:argb(COLOR.gold)},
@@ -1431,8 +1432,10 @@
             margins:{left:.4,right:.4,top:.5,bottom:.5,header:.3,footer:.3}
           }
         });
-        ws.columns = [{width:3},{width:22},{width:22},{width:22},{width:22},{width:22},{width:3}];
-        const FIRST = 2, LAST = 6;
+        ws.columns = [{width:2}]
+          .concat(Array.from({length:12},() => ({width:8})))
+          .concat([{width:2}]);
+        const FIRST = 2, LAST = 13, MID = 7;   // 左半 B~G，右半 H~M
 
         let r = 1;
         function put(row,c1,c2,value,o={}){
@@ -1443,41 +1446,39 @@
             if(o.border)x.border = o.border;
           }
           const cell = ws.getCell(row,c1);
-          cell.value = conv(value);
+          cell.value = typeof value==='string' ? conv(value) : value;
           cell.font = {
-            name:FONT,size:o.size||11,bold:!!o.bold,italic:!!o.italic,color:argb(o.color||COLOR.ink)
+            name:FONT,size:o.size||11,bold:!!o.bold,color:argb(o.color||COLOR.ink)
           };
           cell.alignment = {
-            vertical:'middle',horizontal:o.h||'center',wrapText:!!o.wrap,indent:o.indent||0
+            vertical:'middle',horizontal:o.h||'center',wrapText:!!o.wrap,
+            indent:(o.h==='left'||o.h==='right')?(o.indent||0):0
           };
           if(o.numFmt)cell.numFmt = o.numFmt;
           if(o.height)ws.getRow(row).height = o.height;
           return cell;
         }
         const gap = (h=10) => { ws.getRow(r).height = h; r++; };
+        const bar = h => {
+          ws.getRow(r).height = h;
+          for(let c=FIRST;c<=LAST;c++)ws.getCell(r,c).fill = solid(COLOR.gold);
+          r++;
+        };
 
-        ws.getRow(r).height = 6;
-        for(let c=FIRST;c<=LAST;c++)ws.getCell(r,c).fill = solid(COLOR.gold);
-        r++;
+        bar(6);
         put(r,FIRST,LAST,'危疾保障方案',
-          {fill:COLOR.navy,color:COLOR.goldSoft,size:11,bold:true,h:'left',indent:2,height:26});
-        r++;
+          {fill:COLOR.navy,color:COLOR.goldSoft,size:11,bold:true,h:'left',indent:2,height:26});r++;
         put(r,FIRST,LAST,$('posterTitle').value.trim() || '愛伴航 2',
-          {fill:COLOR.navy,color:COLOR.white,size:30,bold:true,h:'left',indent:2,height:52});
-        r++;
+          {fill:COLOR.navy,color:COLOR.white,size:30,bold:true,h:'left',indent:2,height:52});r++;
         put(r,FIRST,LAST,
           '危疾 · 人壽 · 儲蓄    |    三合一保障'+(state.meta.term==null?'':'    |    '+state.meta.term+' 年供款計劃'),
-          {fill:COLOR.navy,color:COLOR.goldSoft,size:12,h:'left',indent:2,height:28});
-        r++;
-        ws.getRow(r).height = 4;
-        for(let c=FIRST;c<=LAST;c++)ws.getCell(r,c).fill = solid(COLOR.gold);
-        r++;
+          {fill:COLOR.navy,color:COLOR.goldSoft,size:12,h:'left',indent:2,height:28});r++;
+        bar(4);
         const today = new Date();
         put(r,FIRST,LAST,
           '製作日期：'+today.getFullYear()+' 年 '+(today.getMonth()+1)+' 月 '+today.getDate()+' 日'
-          + (state.source?'    ·    來源檔案：'+state.source:''),
-          {color:COLOR.muted,size:9,h:'right',height:22});
-        r++;
+          +(state.source?'    ·    來源檔案：'+state.source:''),
+          {color:COLOR.muted,size:9,h:'right',height:22});r++;
         gap(6);
 
         let index = 0;
@@ -1490,6 +1491,7 @@
           r++;
         }
 
+        /* 基本資料：左標籤 B~G，右數值 H~M */
         if(on('showBasic')){
           const fields = BASIC.filter(field => on('basic-'+field.id));
           if(fields.length){
@@ -1504,14 +1506,14 @@
               else if(value==null)value = '—';
               else numFmt = moneyFmt(value);
               const bottom = {bottom:side('thin',COLOR.line)};
-              put(r,FIRST,3,field.label,{
+              put(r,FIRST,MID,field.label,{
                 fill:total?COLOR.gold:COLOR.blue,color:total?COLOR.navy:COLOR.white,
                 bold:true,size:11,h:'left',indent:1,height:28,
                 border:{...bottom,right:side('medium',COLOR.gold)}
               });
-              put(r,4,LAST,value,{
+              put(r,MID+1,LAST,value,{
                 fill:total?COLOR.cream:COLOR.light,color:total?'FF7A5412':COLOR.navy,
-                bold:true,size:total?15:12,h:'center',numFmt,border:bottom
+                bold:true,size:total?15:12,numFmt,border:bottom
               });
               r++;
             });
@@ -1521,16 +1523,15 @@
 
         function multiBlock(){
           section('多重危疾賠償（附條件保障）');
-          const rowsData = [
+          [
             ['每次賠償金額（原有保額 100%）',state.meta.sum==null?'—':state.meta.sum,true],
             ['額外多重賠償次數','最多 10 次',false],
             ['保障年期','至 85 歲',false]
-          ];
-          rowsData.forEach(([label,value,money]) => {
+          ].forEach(([label,value,money]) => {
             const border = {bottom:side('thin','FFEADFC0')};
-            put(r,FIRST,3,label,{fill:COLOR.cream,color:'FF8A6A1F',bold:true,size:10.5,h:'left',indent:1,height:28,border});
-            put(r,4,LAST,value,{
-              fill:COLOR.cream,color:COLOR.brown,bold:true,size:money?16:12,h:'center',
+            put(r,FIRST,MID,label,{fill:COLOR.cream,color:'FF8A6A1F',bold:true,size:10.5,h:'left',indent:1,height:28,border});
+            put(r,MID+1,LAST,value,{
+              fill:COLOR.cream,color:COLOR.brown,bold:true,size:money?16:12,
               numFmt:money&&typeof value==='number'?moneyFmt(value):undefined,border
             });
             r++;
@@ -1538,41 +1539,42 @@
           gap();
         }
 
+        /* 年度表：按欄數把 12 欄網格等分（年齡欄 + n 個數據欄），不會有空欄 */
+        const SPANS = {1:[6,6],2:[4,4],3:[3,3],4:[4,2]};
         function table(kind,rows){
           const claim = kind==='claim';
           const cols = columns(kind);
           if(!cols.length || !rows.length)return;
+          const [aw,dw] = SPANS[cols.length];
           section(claim?'首次危疾／身故賠償':'退保發還金額');
           const hb = {bottom:side('medium',COLOR.gold)};
-          put(r,FIRST,FIRST,'年齡（歲）',{fill:COLOR.head,color:COLOR.white,bold:true,size:10.5,height:30,border:hb});
-          cols.forEach((column,i) => put(r,3+i,3+i,column.name,{
-            fill:COLOR.head,color:COLOR.white,bold:true,size:10.5,wrap:true,border:hb
-          }));
-          for(let c=3+cols.length;c<=LAST;c++){
-            ws.getCell(r,c).fill = solid(COLOR.head);
-            ws.getCell(r,c).border = hb;
-          }
+          put(r,FIRST,FIRST+aw-1,'年齡（歲）',
+            {fill:COLOR.head,color:COLOR.white,bold:true,size:10.5,height:32,wrap:true,border:hb});
+          cols.forEach((column,i) => {
+            const s = FIRST+aw+i*dw;
+            put(r,s,s+dw-1,column.name,
+              {fill:COLOR.head,color:COLOR.white,bold:true,size:10.5,wrap:true,border:hb});
+          });
           r++;
+          const showYear = on('showYearNumber');
           rows.forEach((row,i) => {
             const lastRow = !claim && row.age===100;
-            const zebra = i%2===1 ? COLOR.light : COLOR.white;
-            const base = lastRow ? COLOR.last : zebra;
+            const base = lastRow ? COLOR.last : (i%2===1 ? COLOR.light : COLOR.white);
             const border = {bottom:side('thin',COLOR.line)};
-            put(r,FIRST,FIRST,on('showYearNumber')?row.age+' 歲（第 '+row.year+' 年）':row.age,{
-              fill:lastRow?COLOR.last:COLOR.age,color:COLOR.navy,bold:true,size:12,height:26,h:'center',
+            put(r,FIRST,FIRST+aw-1,
+              showYear ? row.age+' 歲\n第 '+row.year+' 年' : row.age+' 歲',{
+              fill:lastRow?COLOR.last:COLOR.age,color:COLOR.navy,bold:true,size:11.5,wrap:true,
+              height:showYear?34:26,
               border:{...border,right:side('medium',COLOR.gold)}
             });
             cols.forEach((column,k) => {
               const value = row[column.key];
-              put(r,3+k,3+k,Number.isFinite(value)?value:'—',{
-                fill:base,color:column.non?COLOR.muted:COLOR.navy,bold:!column.non||lastRow,size:11.5,
-                h:'center',numFmt:Number.isFinite(value)?moneyFmt(value):undefined,border
+              const s = FIRST+aw+k*dw;
+              put(r,s,s+dw-1,Number.isFinite(value)?value:'—',{
+                fill:base,color:column.non?COLOR.muted:COLOR.navy,bold:!column.non||lastRow,
+                size:11.5,numFmt:Number.isFinite(value)?moneyFmt(value):undefined,border
               });
             });
-            for(let c=3+cols.length;c<=LAST;c++){
-              ws.getCell(r,c).fill = solid(base);
-              ws.getCell(r,c).border = border;
-            }
             r++;
           });
           for(let c=FIRST;c<=LAST;c++)ws.getCell(r-1,c).border = {
@@ -1590,20 +1592,21 @@
           section('方案特點');
           FEATURES.forEach((text,i) => {
             const fill = i%2===0 ? 'FFEEF2F9' : 'FFE4EAF5';
+            const lines = Math.ceil(text.length/38);
+            const height = Math.max(30,lines*17+12);
             put(r,FIRST,FIRST,i+1,{
-              fill,color:COLOR.goldDark,bold:true,size:14,h:'center',
+              fill,color:COLOR.goldDark,bold:true,size:14,height,
               border:{left:side('thick',COLOR.gold),bottom:side('thin',COLOR.white)}
             });
-            put(r,3,LAST,text,{
-              fill,color:COLOR.ink,bold:false,size:10.5,h:'left',wrap:true,indent:1,
-              border:{bottom:side('thin',COLOR.white)},
-              height:Math.max(28,Math.ceil(text.length/38)*18+10)
+            put(r,FIRST+1,LAST,text,{
+              fill,color:COLOR.ink,size:10.5,h:'left',wrap:true,indent:1,
+              border:{bottom:side('thin',COLOR.white)},height
             });
             r++;
           });
         }
 
-        ws.pageSetup.printArea = 'A1:G'+r;
+        ws.pageSetup.printArea = 'A1:N'+(r-1);
         progress(65);
 
         /* ---------- 工作表 2：全部年度 ---------- */
@@ -1623,7 +1626,7 @@
           ['保證現金價值',16,'cashG'],
           ['非保證終期分紅\n（退保）',17,'cashN'],
           ['預期退保總額',16,'cash'],
-          ['保證金額\n（首次危疾／身故）',19,'claimG'],
+          ['保證金額\n（首次危疾／身故）',20,'claimG'],
           ['非保證終期分紅\n（賠償）',17,'claimN'],
           ['預期賠償總額',16,'claim']
         ];
@@ -1639,10 +1642,10 @@
         ws2.getRow(1).height = 34;
 
         ws2.mergeCells(2,1,2,N2);
-        const s = ws2.getCell(2,1);
-        s.value = conv('共 '+state.rows.length+' 個年度 · 單位：'+(state.meta.currency || '保單貨幣'));
-        s.font = {name:FONT,size:9,color:argb(COLOR.muted)};
-        s.alignment = {vertical:'middle',horizontal:'left',indent:1};
+        const s2 = ws2.getCell(2,1);
+        s2.value = conv('共 '+state.rows.length+' 個年度 · 單位：'+(state.meta.currency || '保單貨幣'));
+        s2.font = {name:FONT,size:9,color:argb(COLOR.muted)};
+        s2.alignment = {vertical:'middle',horizontal:'left',indent:1};
         ws2.getRow(2).height = 22;
 
         HEAD2.forEach((h,i) => {
