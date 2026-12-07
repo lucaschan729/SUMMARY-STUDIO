@@ -29,10 +29,6 @@
   button:disabled{opacity:.45;cursor:not-allowed}
   :focus-visible{outline:3px solid var(--ui-gold);outline-offset:3px}
   .hidden{display:none!important}
-  .sr-only{
-    position:absolute;width:1px;height:1px;padding:0;margin:-1px;
-    overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
-  }
   .app-header{
     position:relative;overflow:hidden;padding:44px 24px 96px;color:white;
     background:
@@ -57,22 +53,31 @@
   .app-header h1 em{font-style:normal;color:var(--ui-gold-light)}
   .app-header p{font-size:12px;color:#aeb8cd;line-height:1.8;margin:0}
   main{max-width:1488px;margin:-52px auto 0;padding:0 24px 30px;position:relative}
+
+  /* 步驟導覽列 */
   .nav{
     position:sticky;top:10px;z-index:20;display:flex;gap:8px;
     padding:10px;margin-bottom:20px;overflow:auto;
-    border:1px solid #e6e9f3;border-radius:17px;background:rgba(255,255,255,.94);
+    border:1px solid #e6e9f3;border-radius:17px;background:rgba(255,255,255,.96);
     backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
     box-shadow:0 12px 30px rgba(16,24,40,.09);
   }
   .nav button{
-    display:flex;align-items:center;gap:8px;white-space:nowrap;
-    border:1px solid #e7d3a1;border-radius:99px;padding:5px 13px 5px 5px;
-    background:#fbf4e4;color:var(--ui-navy);font-size:12px;font-weight:700;
+    flex:1;min-width:150px;display:flex;align-items:center;gap:11px;text-align:left;
+    border:1px solid var(--ui-line);border-radius:13px;padding:10px 14px;
+    background:#f6f8fc;color:var(--ui-muted);
   }
   .nav b{
-    display:grid;place-items:center;width:25px;height:25px;border-radius:50%;
-    background:linear-gradient(145deg,#e7d3a1,#a8853a);color:white;font-size:11px;
+    display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;
+    background:#cfd6e4;color:white;font-size:13px;
   }
+  .nav span{display:block;font-size:15px;font-weight:800;line-height:1.2;white-space:nowrap}
+  .nav small{display:block;font-size:11px;font-weight:500;margin-top:3px;white-space:nowrap}
+  .nav button.done{background:#eef3fb;color:var(--ui-navy)}
+  .nav button.done b{background:var(--ui-navy)}
+  .nav button.active{background:var(--ui-navy);color:white;border-color:var(--ui-navy);box-shadow:0 6px 16px rgba(14,26,51,.25)}
+  .nav button.active b{background:linear-gradient(145deg,#e7d3a1,#a8853a)}
+
   .workspace{display:grid;grid-template-columns:390px minmax(0,1fr);gap:24px;align-items:start}
   .controls,.preview-panel{min-width:0}
   .card{
@@ -106,8 +111,7 @@
     display:grid;place-items:center;margin:0 auto 12px;width:49px;height:49px;
     border-radius:15px;background:linear-gradient(145deg,#f4e8cc,#e4c98f);color:#8a6a1f;
   }
-  .upload strong{display:block;font-family:var(--serif);font-size:16px;letter-spacing:1px}
-  .upload small{display:block;color:#8a8190;font-size:11px;line-height:1.9;margin:7px 0 14px}
+  .upload strong{display:block;font-family:var(--serif);font-size:16px;letter-spacing:1px;margin-bottom:16px}
   .file-input{position:absolute;width:1px;height:1px;opacity:0}
   .upload:focus-within{outline:3px solid var(--ui-gold);outline-offset:3px}
   .filename{font-size:11px;line-height:1.7;color:#8a6a1f;overflow-wrap:anywhere;margin-top:12px}
@@ -145,6 +149,13 @@
   .text-input:focus,.zoom:focus{outline:none;border-color:var(--ui-gold);box-shadow:0 0 0 3px rgba(201,162,75,.15)}
   .summary{display:flex;gap:6px;flex-wrap:wrap;font-size:11px;margin-bottom:12px}
   .summary span{padding:5px 9px;border:1px solid var(--ui-line);background:#f6f8fc;border-radius:8px;color:#647089}
+
+  /* 年度模式切換 */
+  .seg{display:flex;background:#eef1f7;border-radius:13px;padding:4px;gap:4px}
+  .seg button{flex:1;border:0;background:none;padding:11px 6px;border-radius:10px;font-weight:800;font-size:13px;color:#667085}
+  .seg button.on{background:var(--ui-navy);color:white;box-shadow:0 4px 10px rgba(14,26,51,.2)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+  .chip{padding:6px 12px;border-radius:99px;background:#fbf4e4;border:1px solid #e7d3a1;color:#7a5c12;font-weight:700;font-size:12px}
   .count{font-size:11px;color:var(--ui-muted);margin:12px 0 8px}
   .year-list{
     display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;
@@ -157,22 +168,28 @@
   }
   .year-item.selected{background:#fcf5e6;border-color:#dfc78f;color:#7d612a}
   .year-item small{display:block;font-size:10px;color:#8b8b91;margin-top:4px}
-  .controls input[type=checkbox]{width:17px;height:17px;accent-color:var(--ui-gold-dark);flex:none}
+  .controls input[type=checkbox],.controls input[type=radio]{width:17px;height:17px;accent-color:var(--ui-gold-dark);flex:none}
   .check{display:flex;align-items:center;gap:7px;font-size:11px;color:#4d657b;cursor:pointer;line-height:1.6}
   .checks{display:flex;gap:10px 13px;flex-wrap:wrap}
   .options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .options .check{background:#f8f9fc;border:1px solid var(--ui-line);border-radius:11px;padding:10px 8px;min-height:45px}
+  .options .check{background:#f8f9fc;border:1px solid var(--ui-line);border-radius:11px;padding:10px 8px;min-height:45px;font-size:12px}
   .options .check:has(input:checked){background:#fcf7eb;border-color:#e5d4ae;color:#755924}
+  details.adv{margin-top:14px;border:1px solid var(--ui-line);border-radius:13px;padding:0 12px;background:#fbfcfe}
+  details.adv summary{cursor:pointer;font-size:12px;font-weight:750;color:var(--ui-navy);padding:12px 0}
+  details.adv[open] summary{border-bottom:1px solid var(--ui-line);margin-bottom:4px}
+  details.adv .group:last-child{margin-bottom:12px}
   .group{padding:14px;background:#f8f9fc;border:1px solid var(--ui-line);border-radius:13px;margin-top:11px}
   .group.inactive{opacity:.55}
   .group-title{font-size:12px;font-weight:750;color:var(--ui-navy);margin-bottom:10px;border-left:3px solid var(--ui-gold);padding-left:8px}
   .basic-options{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .layout-options{display:grid;gap:8px}
+  .layout-options .check{font-size:12px}
   .notice{
     font-size:11px;line-height:1.9;background:#fbf6eb;color:#897044;padding:11px 12px;
     border:1px solid #eaddc0;border-left:3px solid var(--ui-gold);border-radius:12px;margin-top:13px;
   }
   .toolbar{
-    position:sticky;top:78px;z-index:10;display:flex;justify-content:space-between;
+    position:sticky;top:88px;z-index:10;display:flex;justify-content:space-between;
     align-items:center;gap:12px;flex-wrap:wrap;background:rgba(255,255,255,.94);
     backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
     padding:16px;border:1px solid #e8ebf3;border-radius:18px;margin-bottom:12px;
@@ -190,7 +207,7 @@
   .placeholder h3{font-family:var(--serif);font-size:18px;color:var(--ui-navy);letter-spacing:1px}
   .placeholder p{font-size:12px;line-height:1.9;color:var(--ui-muted)}
   .page-frame{position:relative;margin:0 auto}
-  .page-frame .sheet{box-shadow:0 10px 28px rgba(23,52,81,.13)}
+  .page-frame .sheet{box-shadow:0 10px 28px rgba(23,52,81,.18)}
   .page-label{text-align:center;color:#8a93a3;font-size:11px;letter-spacing:1px;margin:11px 0 22px}
   .footnote{border-top:1px solid #dce2ec;padding-top:17px;margin-top:24px;color:#8490a3;font-size:11px;line-height:1.9}
   details.help{font-size:11px;color:var(--ui-muted);line-height:1.9;margin-top:14px}
@@ -209,60 +226,76 @@
   .image-card a{display:block;margin-top:10px;text-align:center}
   .image-card p{font-size:10px;color:var(--ui-muted);text-align:center}
 
-  /* 海報樣式與操作介面隔離：保留原版海報配色、字體、尺寸及表格。 */
+  /* ===== 海報樣式：深海軍藍 + 金色專業風格 ===== */
   .sheet{
-    --navy:#173451;--blue:#244c72;--gold:#b79862;
-    --ink:#253c50;--muted:#768697;--line:#dfe7ef;
+    --navy:#0b1f3a;--blue:#16315a;--gold:#c9a24b;--gold-dark:#a8853a;--gold-soft:#e6c77a;
+    --ink:#1c2b40;--muted:#5d6e86;--line:#cdd6e5;
     background:white;color:var(--ink);width:794px;min-height:1123px;
-    padding:32px 38px 26px;transform-origin:top left;line-height:1.4;position:relative;
+    padding:36px 38px 26px;transform-origin:top left;line-height:1.4;position:relative;
     font-family:-apple-system,BlinkMacSystemFont,"PingFang HK","Microsoft JhengHei",sans-serif;
   }
+  .sheet::before{
+    content:"";position:absolute;left:0;top:0;right:0;height:9px;
+    background:linear-gradient(90deg,#0b1f3a 0%,#16315a 55%,#c9a24b 100%);
+  }
   .report-top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:14px}
-  .brand{font-size:10px;letter-spacing:3px;font-weight:700;color:var(--navy);display:flex;gap:9px;align-items:center}
-  .mark{width:23px;height:23px;border:1px solid var(--gold);border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--gold);font-size:13px}
-  .report-type{font-size:8px;color:var(--muted);letter-spacing:1px;border:1px solid var(--line);border-radius:20px;padding:5px 9px}
-  .hero{background:linear-gradient(115deg,#142f49,#2d5477);color:white;border-radius:10px 10px 0 0;padding:17px 21px;display:flex;justify-content:space-between;align-items:center;gap:14px}
-  .hero small{display:block;color:#cbd9e6;font-size:10px;letter-spacing:2px;margin-bottom:5px}
-  .hero h1{margin:0;font-size:23px;letter-spacing:2px}
-  .hero aside{color:#e1cba4;font-size:13px;text-align:right}
-  .hero aside span{display:block;font-size:9px;color:#cbd9e6;margin-bottom:4px}
+  .brand{font-size:11px;letter-spacing:3px;font-weight:800;color:var(--navy);display:flex;gap:9px;align-items:center}
+  .mark{width:24px;height:24px;background:var(--navy);border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--gold-soft);font-size:13px}
+  .report-type{font-size:8px;color:var(--gold-dark);letter-spacing:1.5px;border:1px solid var(--gold);border-radius:20px;padding:5px 10px;font-weight:700}
+  .hero{
+    background:linear-gradient(120deg,#07142a,#12305a);color:white;border-radius:10px 10px 0 0;
+    padding:20px 24px;display:flex;justify-content:space-between;align-items:center;gap:14px;
+    border-bottom:3px solid var(--gold);
+  }
+  .hero small{display:block;color:var(--gold-soft);font-size:10px;letter-spacing:3px;margin-bottom:6px}
+  .hero h1{margin:0;font-size:28px;letter-spacing:3px;font-weight:900}
+  .hero aside{color:var(--gold-soft);font-size:14px;text-align:right;font-weight:700}
+  .hero aside span{display:block;font-size:9px;color:#b9c7dc;margin-bottom:5px;letter-spacing:1px;font-weight:400}
   .basic-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px}
-  .basic-table td{padding:8px 12px;border-bottom:1px solid var(--line)}
-  .basic-table .label{width:32%;background:#e6edf4;color:#4c657c;font-size:11px;border-right:1px solid white}
-  .basic-table .value{text-align:center;background:#fbfcfd}
-  .basic-table .total td{background:#f3f0e9}
-  .basic-table .total .value{font-size:14px;font-weight:750;color:#856936}
+  .basic-table td{padding:9px 14px;border-bottom:1px solid var(--line)}
+  .basic-table .label{width:34%;background:var(--blue);color:white;font-size:11px;font-weight:600;border-right:2px solid var(--gold)}
+  .basic-table .value{text-align:center;background:#f4f7fc;color:var(--navy);font-weight:700}
+  .basic-table .total .label{background:var(--gold);color:var(--navy);font-weight:800}
+  .basic-table .total .value{background:#fbf3de;font-size:15px;font-weight:800;color:#7a5412}
   .num{font-variant-numeric:tabular-nums;letter-spacing:.2px}
-  .section{margin-top:14px;border:1px solid var(--line);border-radius:9px;overflow:hidden}
-  .section-head{padding:9px 12px;background:var(--blue);color:white;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12px;font-weight:650}
-  .section-head .index{font-size:9px;color:#ddc49a;letter-spacing:1px;margin-right:7px}
-  .section-head small{font-size:8px;color:#d1deea;font-weight:400;text-align:right}
+  .section{margin-top:16px;border:1px solid #b9c5da;border-radius:9px;overflow:hidden}
+  .section-head{
+    padding:10px 14px;background:linear-gradient(90deg,#0b1f3a,#16315a);color:white;
+    border-bottom:2px solid var(--gold);display:flex;justify-content:space-between;align-items:center;
+    gap:12px;font-size:13px;font-weight:700;
+  }
+  .section-head .index{font-size:10px;color:var(--gold-soft);letter-spacing:1px;margin-right:8px}
+  .section-head small{font-size:8px;color:#c9d6e8;font-weight:400;text-align:right}
   .benefit{width:100%;table-layout:fixed;border-collapse:collapse;font-size:11px}
-  .benefit th{background:#e9eff5;color:#49647b;padding:8px 7px;font-size:9px;font-weight:600;border-bottom:1px solid var(--line)}
-  .benefit td{padding:8px 7px;text-align:center;border-bottom:1px solid #e4ebf1}
+  .benefit th{background:#1d3d6e;color:white;padding:9px 7px;font-size:9px;font-weight:700;border-bottom:1px solid #0b1f3a;letter-spacing:.5px}
+  .benefit td{padding:9px 7px;text-align:center;border-bottom:1px solid #d5ddeb}
   .benefit tr:last-child td{border-bottom:0}
-  .benefit .age{background:#edf2f7;color:#526e83;border-right:1px solid white}
-  .age small{display:block;font-size:8px;color:#8092a1;margin-top:3px}
-  .benefit .money{color:#244c6e;font-weight:650}
-  .benefit .nong{color:#788c9e;font-weight:500}
-  .benefit tbody tr:nth-child(even) td:not(.age):not(.multi){background:#fafcfd}
-  .benefit .multi{background:#f6f2e9;border-left:1px solid #e2d9c8;vertical-align:middle;padding:12px}
-  .multi small{display:block;font-size:8px;color:#967b4e;margin-bottom:7px}
-  .multi .amount{font-size:23px;color:#9a693c;font-weight:750;line-height:1.2}
-  .multi .times{font-size:12px;color:#89623d;font-weight:650;margin-top:6px}
-  .multi .limit{display:inline-block;font-size:9px;color:#947344;border:1px solid #ddcdb1;border-radius:20px;padding:4px 9px;margin:9px 0 6px}
-  .multi .condition{font-size:8px;line-height:1.7;text-align:left;color:#8b785f}
-  .last-row td{background:#e9f0f6!important;font-weight:750}
-  .feature-row{display:flex;gap:9px;align-items:flex-start;padding:8px 12px;font-size:10px;line-height:1.7;border-bottom:2px solid white;background:#edf1f5}
-  .feature-row:nth-child(even){background:#e8edf3}
+  .benefit .age{background:#e3eaf6;color:var(--navy);font-weight:800;border-right:2px solid var(--gold)}
+  .age small{display:block;font-size:8px;color:#5d6e86;margin-top:3px;font-weight:500}
+  .benefit .money{color:var(--navy);font-weight:700}
+  .benefit .nong{color:#5d6e86;font-weight:500}
+  .benefit tbody tr:nth-child(even) td:not(.age):not(.multi){background:#f4f7fc}
+  .benefit .multi{background:#fbf3de;border-left:2px solid var(--gold);vertical-align:middle;padding:14px}
+  .multi small{display:block;font-size:8px;color:#8a6a1f;margin-bottom:7px;font-weight:600}
+  .multi .amount{font-size:25px;color:#7a4a0c;font-weight:900;line-height:1.2}
+  .multi .times{font-size:12px;color:#7a4a0c;font-weight:700;margin-top:6px}
+  .multi .limit{display:inline-block;font-size:9px;color:#fff;background:var(--gold-dark);border-radius:20px;padding:4px 10px;margin:9px 0 6px;font-weight:700}
+  .multi .condition{font-size:8px;line-height:1.7;text-align:left;color:#7d6a4a}
+  .last-row td{background:#d9e4f4!important;font-weight:800}
+  .feature-row{display:flex;gap:9px;align-items:flex-start;padding:9px 12px;font-size:10px;line-height:1.7;border-bottom:2px solid white;background:#eef2f9;border-left:3px solid var(--gold)}
+  .feature-row:nth-child(even){background:#e4eaf5}
   .feature-row:last-child{border-bottom:0}
-  .feature-index{flex:none;font-weight:700;color:#36516b;min-width:16px}
-  .feature-text{font-weight:550}
-  .draft-tag{display:inline-block;font-size:8px;font-weight:400;border-radius:3px;padding:0 4px;background:#f5e9d5;color:#94723f;margin-left:4px;white-space:nowrap}
-  .footer{margin-top:13px;padding-top:8px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;color:#8a98a6;font-size:8px}
+  .feature-index{flex:none;font-weight:900;color:var(--gold-dark);min-width:16px}
+  .feature-text{font-weight:600;color:#1c2b40}
+  .draft-tag{display:inline-block;font-size:8px;font-weight:600;border-radius:3px;padding:0 4px;background:#f5e9d5;color:#8a6a1f;margin-left:4px;white-space:nowrap}
+  .footer{margin-top:13px;padding-top:9px;border-top:2px solid var(--gold);display:flex;justify-content:space-between;gap:12px;color:#44566f;font-size:9px;font-weight:600}
   .sheet.print-page{height:1123px;min-height:1123px;display:flex;flex-direction:column}
   .print-page .page-body{flex:1;min-height:0}
   .print-page .footer{flex:none}
+  /* 全部一頁（長頁）模式 */
+  .sheet.print-page.tall{height:auto;min-height:1123px}
+  .tall .page-body{flex:none}
+  .tall .footer{margin-top:24px}
   #exportHost{position:absolute;left:-12000px;top:0;width:794px;pointer-events:none}
   #exportHost .sheet{transform:none!important;margin:0!important}
 
@@ -284,8 +317,10 @@
     main{padding:0 12px 25px;margin-top:-43px}
     .controls,.images{grid-template-columns:1fr}
     .nav{padding:8px;gap:5px;top:6px}
-    .nav button{font-size:11px;padding-right:8px;gap:5px}
-    .nav b{width:22px;height:22px}
+    .nav button{min-width:0;padding:7px 8px;gap:6px}
+    .nav small{display:none}
+    .nav span{font-size:12px}
+    .nav b{width:24px;height:24px;font-size:11px}
     .toolbar{position:static;padding:14px}
     .toolbar .actions{width:100%}.toolbar .btn{flex:1}
     .year-list{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -305,10 +340,10 @@
 
   <main>
     <nav class="nav" aria-label="操作步驟">
-      <button type="button" data-go="uploadPanel"><b>1</b>上載</button>
-      <button type="button" data-go="yearPanel" disabled><b>2</b>年度</button>
-      <button type="button" data-go="settingsPanel" disabled><b>3</b>設定</button>
-      <button type="button" data-go="previewPanel"><b>4</b>預覽</button>
+      <button type="button" data-go="uploadPanel"><b>1</b><div><span>上載保單</span><small>選擇 PDF 檔案</small></div></button>
+      <button type="button" data-go="yearPanel" disabled><b>2</b><div><span>選擇年度</span><small>重點、每年或自選</small></div></button>
+      <button type="button" data-go="settingsPanel" disabled><b>3</b><div><span>海報內容</span><small>揀選要顯示的項目</small></div></button>
+      <button type="button" data-go="previewPanel"><b>4</b><div><span>預覽下載</span><small>PDF 或 PNG</small></div></button>
     </nav>
 
     <div class="workspace">
@@ -318,7 +353,6 @@
             <span class="step">1</span>
             <h2>上載計劃書<small>UPLOAD PROPOSAL</small></h2>
           </div>
-          <p class="description">支援「愛伴航」計劃 2 的文字 PDF，最多 40 MB／200 頁。</p>
           <div class="upload" id="dropZone">
             <div class="upload-icon" aria-hidden="true">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -326,7 +360,6 @@
               </svg>
             </div>
             <strong>選擇或拖放 PDF</strong>
-            <small>選擇檔案後自動讀取<br>掃描 PDF 須先進行 OCR</small>
             <label class="btn primary" for="fileInput">選擇 PDF 檔案</label>
             <input class="file-input" id="fileInput" type="file" accept=".pdf,application/pdf" aria-label="選擇 PDF">
             <div class="filename" id="filename"></div>
@@ -349,24 +382,32 @@
         <section class="card hidden" id="yearPanel">
           <div class="card-head">
             <span class="step">2</span>
-            <h2>選擇生成年度<small>YEAR SELECTION</small></h2>
+            <h2>選擇年度<small>YEAR SELECTION</small></h2>
           </div>
           <div class="summary" id="fileSummary"></div>
-          <input class="text-input" id="yearSearch" type="search" aria-label="搜尋年度或年齡" placeholder="搜尋：60 歲、10 年，或數字">
-          <div class="actions" style="margin-top:11px">
-            <button class="btn small" id="milestones">常用年齡</button>
-            <button class="btn small" id="allYears">全部年度</button>
-            <button class="btn small" id="noYears">取消全選</button>
+          <div class="seg" id="yearMode" role="group" aria-label="年度模式">
+            <button type="button" data-mode="key" class="on">重點年度</button>
+            <button type="button" data-mode="all">每年</button>
+            <button type="button" data-mode="custom">自選</button>
           </div>
+          <p class="description" id="modeHint" style="margin:12px 0 8px"></p>
+          <div class="chips" id="yearChips"></div>
           <div class="count" id="yearCount"></div>
-          <div class="year-list" id="yearList"></div>
-          <p class="description" style="margin:11px 0 0">常用年齡：50／60／70／80／90／100 歲。內容較多會自動分頁。</p>
+          <div id="customBox" class="hidden">
+            <input class="text-input" id="yearSearch" type="search" aria-label="搜尋年度或年齡" placeholder="搜尋：60 歲、10 年，或數字">
+            <div class="actions" style="margin-top:11px">
+              <button class="btn small" id="milestones">重點年度</button>
+              <button class="btn small" id="allYears">全選</button>
+              <button class="btn small" id="noYears">清除</button>
+            </div>
+            <div class="year-list" id="yearList" style="margin-top:10px"></div>
+          </div>
         </section>
 
         <section class="card hidden" id="settingsPanel">
           <div class="card-head">
             <span class="step">3</span>
-            <h2>設定海報內容<small>POSTER SETTINGS</small></h2>
+            <h2>海報內容<small>POSTER SETTINGS</small></h2>
           </div>
           <div class="options">
             <label class="check"><input id="showBasic" type="checkbox" checked>基本資料</label>
@@ -376,32 +417,44 @@
             <label class="check"><input id="showFeatures" type="checkbox" checked>方案特點</label>
             <label class="check"><input id="showYearNumber" type="checkbox">顯示保單年度</label>
           </div>
-          <div class="group" id="claimGroup">
-            <div class="group-title">首次危疾／身故賠償欄位</div>
-            <div class="checks">
-              <label class="check"><input id="claimG" type="checkbox">保證金額</label>
-              <label class="check"><input id="claimN" type="checkbox">非保證金額</label>
-              <label class="check"><input id="claimT" type="checkbox" checked>預期總額</label>
-            </div>
-          </div>
-          <div class="group" id="cashGroup">
-            <div class="group-title">退保金額欄位</div>
-            <div class="checks">
-              <label class="check"><input id="cashG" type="checkbox" checked>保證金額</label>
-              <label class="check"><input id="cashN" type="checkbox">非保證金額</label>
-              <label class="check"><input id="cashT" type="checkbox" checked>預期總額</label>
-            </div>
-          </div>
-          <div class="group" id="basicGroup">
-            <div class="group-title">基本資料欄位</div>
-            <div class="basic-options" id="basicOptions"></div>
-          </div>
           <div class="group">
-            <div class="group-title">海報標題</div>
-            <input class="text-input" id="posterTitle" value="愛伴航 2" maxlength="60" aria-label="海報標題">
-            <label class="check" style="margin-top:12px"><input id="showPage" type="checkbox" checked>顯示頁碼</label>
+            <div class="group-title">分頁方式</div>
+            <div class="layout-options">
+              <label class="check"><input type="radio" name="layout" value="smart" checked>智能分頁（同一部分盡量不拆開）</label>
+              <label class="check"><input type="radio" name="layout" value="one">全部一頁（一張長頁）</label>
+            </div>
           </div>
-          <div class="notice">方案特點沿用原稿固定文字，並非由 PDF 自動核實。所有金額及保障內容請於分享前核對原計劃書及條款。</div>
+          <details class="adv">
+            <summary>進階：自訂欄位及標題（可略過）</summary>
+            <div class="group" id="claimGroup">
+              <div class="group-title">首次危疾／身故賠償欄位</div>
+              <div class="checks">
+                <label class="check"><input id="claimG" type="checkbox">保證金額</label>
+                <label class="check"><input id="claimN" type="checkbox">非保證金額</label>
+                <label class="check"><input id="claimT" type="checkbox" checked>預期總額</label>
+                <label class="check"><input id="claimP" type="checkbox">累計已繳保費</label>
+              </div>
+            </div>
+            <div class="group" id="cashGroup">
+              <div class="group-title">退保金額欄位</div>
+              <div class="checks">
+                <label class="check"><input id="cashG" type="checkbox" checked>保證金額</label>
+                <label class="check"><input id="cashN" type="checkbox">非保證金額</label>
+                <label class="check"><input id="cashT" type="checkbox" checked>預期總額</label>
+                <label class="check"><input id="cashP" type="checkbox">累計已繳保費</label>
+              </div>
+            </div>
+            <div class="group" id="basicGroup">
+              <div class="group-title">基本資料欄位</div>
+              <div class="basic-options" id="basicOptions"></div>
+            </div>
+            <div class="group">
+              <div class="group-title">海報標題</div>
+              <input class="text-input" id="posterTitle" value="愛伴航 2" maxlength="60" aria-label="海報標題">
+              <label class="check" style="margin-top:12px"><input id="showPage" type="checkbox" checked>顯示頁碼</label>
+            </div>
+          </details>
+          <div class="notice">方案特點為固定文字，並非由 PDF 自動核實。分享前請核對原計劃書及條款。</div>
         </section>
       </aside>
 
@@ -419,7 +472,7 @@
             <button class="btn gold" id="pngButton" disabled>匯出 PNG</button>
           </div>
         </div>
-        <p class="preview-help" id="previewHelp">A4 直向 · 保留原有海報格式 · 預覽與匯出共用分頁</p>
+        <p class="preview-help" id="previewHelp">A4 直向 · 預覽與匯出共用分頁</p>
         <div class="preview-scroll" id="previewScroll">
           <div id="previewPages">
             <div class="placeholder">
@@ -463,6 +516,7 @@
     const fmt = value => value == null || value === '' || !Number.isFinite(Number(value))
       ? '—' : numberFormatter.format(Number(value));
     const on = id => $(id).checked;
+    const layout = () => document.querySelector('input[name=layout]:checked')?.value || 'smart';
     const yieldTask = () => new Promise(resolve => setTimeout(resolve, 0));
     const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
     const errorText = error => error?.message || String(error);
@@ -480,6 +534,9 @@
       jsPdfUrl:'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'
     });
 
+    // 重點年度（以歲數計）
+    const KEY_AGES = [30,40,50,60,70,80,100];
+
     const BASIC = [
       {id:'age',label:'受保人投保年齡'},
       {id:'currency',label:'保單貨幣'},
@@ -487,15 +544,14 @@
       {id:'sum',label:'投保時原有保額'},
       {id:'upgrade',label:'首 10 年額外保障'},
       {id:'annual',label:'每年基本保費'},
-      {id:'total',label:'全期基本保費'}
+      {id:'total',label:'所有年度總需繳費'}
     ];
 
-    // 沿用原稿固定文字及重複項目，不在介面優化中更改產品內容。
     const FEATURES = [
       {text:'危疾＋人壽＋儲蓄三合一，為自己及家庭提供終身健康保障。'},
       {text:'115 種受保疾病（包括 58 種重疾＋44 種早期重疾＋13 種嚴重兒童疾病）。',draft:true},
       {text:'入住深切治療病房賠償，成因包括危疾或意外事故，如車禍、意外等；須符合條款。'},
-      {text:'賠償總額最高可達原有保額的 11 倍（首次賠償＋額外多重賠償）；癌症最多 6 次、心臟病及中風合共最多 3 次、指定腦退化疾病／柏金遜症最多 1 次。相關次數包括首次嚴重疾病賠償，須符合条件。'},
+      {text:'賠償總額最高可達原有保額的 11 倍（首次賠償＋額外多重賠償）；癌症最多 6 次、心臟病及中風合共最多 3 次、指定腦退化疾病／柏金遜症最多 1 次。相關次數包括首次嚴重疾病賠償，須符合條件。'},
       {text:'當預支賠償累計相等於原有保額，可按條款豁免基本計劃餘下年份的保費，指定保障持續有效。'},
       {text:'投保父或母不幸身故，受保子女可獲豁免繳付保費至 25 歲，期間保障持續有效。',draft:true},
       {text:'懷孕 22 周或以上可為即將出生的寶寶投保，出生後獲得保障，包括先天性疾病的保障範圍。',draft:true},
@@ -529,6 +585,7 @@
     }
 
     let state = emptyState();
+    let yearMode = 'key';
     let busy = false;
     let lastFile = null;
     let diagnostic = '';
@@ -558,11 +615,13 @@
       const choices = kind === 'claim' ? [
         {id:'claimG',key:'claimG',name:'保證金額'},
         {id:'claimN',key:'claimN',name:'非保證終期分紅',non:true},
-        {id:'claimT',key:'claim',name:'預期總額'}
+        {id:'claimT',key:'claim',name:'預期總額'},
+        {id:'claimP',key:'premium',name:'累計已繳保費'}
       ] : [
         {id:'cashT',key:'cash',name:'預期退保總額'},
         {id:'cashG',key:'cashG',name:'保證現金價值'},
-        {id:'cashN',key:'cashN',name:'非保證終期分紅',non:true}
+        {id:'cashN',key:'cashN',name:'非保證終期分紅',non:true},
+        {id:'cashP',key:'premium',name:'累計已繳保費'}
       ];
       return choices.filter(column => on(column.id));
     }
@@ -576,6 +635,22 @@
       return (on('showBasic') && BASIC.some(field => on('basic-'+field.id)))
         || (wantsTables() && state.selected.size > 0)
         || on('showMulti') || on('showFeatures');
+    }
+
+    function updateNav(){
+      const d1 = state.rows.length > 0;
+      const d2 = d1 && state.selected.size > 0;
+      const d3 = d2 && hasContent();
+      const done = [d1,d2,d3,false];
+      let active = done.findIndex(value => !value);
+      if(active < 0)active = 3;
+      document.querySelectorAll('.nav button').forEach((button,index) => {
+        button.classList.toggle('done',done[index]);
+        button.classList.toggle('active',index === active);
+        button.querySelector('b').textContent = done[index] ? '✓' : String(index+1);
+        if(index === active)button.setAttribute('aria-current','step');
+        else button.removeAttribute('aria-current');
+      });
     }
 
     function sync(){
@@ -604,6 +679,7 @@
           button.disabled = !state.rows.length;
         }
       });
+      updateNav();
       $('previewScroll').setAttribute('aria-busy',String(busy));
     }
 
@@ -835,8 +911,11 @@
       if(first && meta.sum != null && first.claimG>=meta.sum){
         meta.upgrade = first.claimG-meta.sum;
       }
+      // 所有年度總需繳費：每年保費 × 供款期；讀不到時用最後一年的累計保費
       if(meta.annual != null && meta.term != null){
         meta.total = Math.round(meta.annual*meta.term*100)/100;
+      }else{
+        meta.total = rows[rows.length-1].premium;
       }
       return meta;
     }
@@ -888,10 +967,25 @@
       }
     }
 
-    function selectMilestones(){
-      state.selected = new Set(state.rows.filter(row =>
-        [50,60,70,80,90,100].includes(row.age)
+    /* ===== 年度選擇：重點年度 / 每年 / 自選 ===== */
+    function keySelection(){
+      const selected = new Set(state.rows.filter(row =>
+        KEY_AGES.includes(row.age)
       ).map(row => row.year));
+      if(!selected.size)state.rows.slice(0,10).forEach(row => selected.add(row.year));
+      return selected;
+    }
+
+    function setMode(mode,preview=true){
+      yearMode = mode;
+      document.querySelectorAll('#yearMode button').forEach(button => {
+        button.classList.toggle('on',button.dataset.mode === mode);
+      });
+      $('customBox').classList.toggle('hidden',mode !== 'custom');
+      if(mode === 'key')state.selected = keySelection();
+      else if(mode === 'all')state.selected = new Set(state.rows.map(row => row.year));
+      renderYears();
+      if(preview)schedulePreview();
     }
 
     function filteredRows(){
@@ -908,9 +1002,19 @@
     }
 
     function renderYears(){
+      const hints = {
+        key:'只顯示 30、40、50、60、70、80、100 歲。',
+        all:'顯示全部年度，內容較多會自動分頁。',
+        custom:'請在下方剔選要顯示的年度。'
+      };
+      $('modeHint').textContent = hints[yearMode];
+      $('yearCount').textContent = '已選 '+state.selected.size+'／'+state.rows.length+' 個年度';
+      $('yearChips').innerHTML = yearMode === 'key'
+        ? state.rows.filter(row => state.selected.has(row.year))
+            .map(row => '<span class="chip">'+row.age+' 歲</span>').join('')
+        : '';
+      if(yearMode !== 'custom')return;
       const rows = filteredRows();
-      $('yearCount').textContent = '已選 '+state.selected.size+'／'+state.rows.length+' 個年度'
-        + ($('yearSearch').value ? ' · 搜尋結果 '+rows.length+' 個' : '');
       $('yearList').innerHTML = rows.length ? rows.map(row => {
         const selected = state.selected.has(row.year);
         return '<label class="year-item'+(selected?' selected':'')+'">'
@@ -958,19 +1062,15 @@
         const rows = await extractRows(pages);
         const meta = extractMeta(pages,rows);
         state = {source:file.name,rows,meta,selected:new Set()};
-        selectMilestones();
-        if(!state.selected.size){
-          rows.slice(0,10).forEach(row => state.selected.add(row.year));
-        }
         ['yearPanel','settingsPanel'].forEach(id => $(id).classList.remove('hidden'));
         $('fileSummary').innerHTML = '<span>'+rows.length+' 個年度</span>'
           + '<span>投保年齡 '+fmt(meta.age)+' 歲</span>'
           + (meta.currency?'<span>'+esc(meta.currency)+'</span>':'');
+        setMode('key',false);
         const missing = BASIC.filter(field =>
           meta[field.id] == null || meta[field.id] === ''
         ).map(field => field.label);
         diagnostic += '\n已提取年度：'+rows.length+'\n未能確定欄位：'+(missing.join('、') || '無')+'\n';
-        renderYears();
         message('已讀取 '+rows.length+' 個年度，請核對原計劃書。'
           + (missing.length?'\n未能確定的欄位以「—」顯示：'+missing.join('、'):''),
           missing.length?'':'success');
@@ -1006,7 +1106,7 @@
 
     function sectionHead(index,title,caption){
       return '<div class="section-head"><span><span class="index">'+index+'</span>'+title
-        + '</span><small>'+esc(caption)+'</small></div>';
+        + '</span><small>'+esc(caption || '')+'</small></div>';
     }
 
     function basicTable(){
@@ -1031,8 +1131,7 @@
     }
 
     function multiSection(){
-      return '<section class="section">'+sectionHead('01','多重危疾賠償',
-        '附條件保障 · '+(state.meta.currency || '保單貨幣'))
+      return '<section class="section">'+sectionHead('01','多重危疾賠償','附條件保障')
         + '<table class="benefit"><tbody><tr><td class="multi">'+multiContent()
         + '</td></tr></tbody></table></section>';
     }
@@ -1045,10 +1144,8 @@
       const ageWidth = cols.length>=3?16:24;
       const multiWidth = multi?(cols.length>=3?24:32):0;
       const columnWidth = (100-ageWidth-multiWidth)/cols.length;
-      const caption = (cols.some(column => column.non || column.key==='claim' || column.key==='cash')
-        ? '非保證利益可調整，甚至為零 · ' : '')+(state.meta.currency || '保單貨幣');
       return '<section class="section">'
-        + sectionHead(claim?'01':'02',claim?'首次危疾／身故賠償':'退保發還金額',caption)
+        + sectionHead(claim?'01':'02',claim?'首次危疾／身故賠償':'退保發還金額','')
         + '<table class="benefit"><colgroup><col style="width:'+ageWidth+'%">'
         + cols.map(() => '<col style="width:'+columnWidth+'%">').join('')
         + (multi?'<col style="width:'+multiWidth+'%">':'')
@@ -1073,7 +1170,7 @@
     }
 
     function featureSection(){
-      return '<section class="section">'+sectionHead('03','方案特點','按提供圖片整理')
+      return '<section class="section">'+sectionHead('03','方案特點','')
         + '<div class="feature-list"></div></section>';
     }
 
@@ -1084,21 +1181,26 @@
     }
 
     // 預覽及匯出使用同一分頁程序。
+    // 智能分頁：每個區塊盡量完整；放不下就整塊移到下一頁，只有單一區塊長過一頁才切開。
+    // 全部一頁：所有內容排成一張長頁。
     function buildPages(){
       const host = $('exportHost');
       host.replaceChildren();
       const pages = [];
+      const tall = layout() === 'one';
       let current;
+
       function newPage(){
         current = document.createElement('article');
-        current.className = 'sheet print-page';
+        current.className = 'sheet print-page' + (tall ? ' tall' : '');
         current.innerHTML = '<div class="page-body">'+reportTop()+hero(pages.length>0)
           + '</div>'+footer(1,1);
         host.appendChild(current);
         pages.push(current);
       }
       const body = () => current.querySelector('.page-body');
-      const fits = () => body().scrollHeight<=body().clientHeight+1;
+      const fits = () => tall || body().scrollHeight<=body().clientHeight+1;
+      const hasBody = () => body().children.length > 2;
 
       function addBlock(html){
         if(!html)return;
@@ -1106,33 +1208,39 @@
         body().appendChild(element);
         if(fits())return;
         element.remove();
-        if(body().children.length<=2){
-          throw new Error('內容超過 A4 高度，請縮短海報標題。');
-        }
+        if(!hasBody())throw new Error('內容超過 A4 高度，請縮短海報標題。');
         newPage();
         body().appendChild(element);
         if(!fits())throw new Error('內容無法排入 A4，請減少欄位或縮短標題。');
       }
 
       function addTable(kind,rows){
+        // 1. 先試整個表格放在目前頁
+        const whole = htmlNode(annualTable(kind,rows));
+        body().appendChild(whole);
+        if(fits())return;
+        whole.remove();
+        // 2. 放不下：換新頁再試整個表格
+        if(hasBody()){
+          newPage();
+          body().appendChild(whole);
+          if(fits())return;
+          whole.remove();
+        }
+        // 3. 一頁也放不下（年度太多）才切開
         let offset = 0;
         while(offset<rows.length){
-          let low = 1;
-          let high = rows.length-offset;
-          let accepted = 0;
+          let low = 1, high = rows.length-offset, accepted = 0;
           while(low<=high){
             const count = Math.floor((low+high)/2);
             const element = htmlNode(annualTable(kind,rows.slice(offset,offset+count)));
             body().appendChild(element);
             const ok = fits();
             element.remove();
-            if(ok){accepted=count;low=count+1;}
-            else high=count-1;
+            if(ok){accepted=count;low=count+1;}else high=count-1;
           }
           if(!accepted){
-            if(body().children.length<=2){
-              throw new Error('表格無法排入 A4，請縮短標題或減少欄位。');
-            }
+            if(!hasBody())throw new Error('表格無法排入 A4，請縮短標題或減少欄位。');
             newPage();
             continue;
           }
@@ -1140,6 +1248,47 @@
           offset += accepted;
           if(offset<rows.length)newPage();
         }
+      }
+
+      function wholeFeatures(){
+        const box = htmlNode(featureSection());
+        const list = box.querySelector('.feature-list');
+        FEATURES.forEach((_,i) => list.appendChild(htmlNode(featureRow(i))));
+        return box;
+      }
+
+      function addFeatures(){
+        let box = wholeFeatures();
+        body().appendChild(box);
+        if(fits())return;
+        box.remove();
+        if(hasBody()){
+          newPage();
+          box = wholeFeatures();
+          body().appendChild(box);
+          if(fits())return;
+          box.remove();
+        }
+        // 一頁也放不下才逐行切開
+        let container, list;
+        function start(){
+          container = htmlNode(featureSection());
+          body().appendChild(container);
+          list = container.querySelector('.feature-list');
+        }
+        start();
+        FEATURES.forEach((_,index) => {
+          let row = htmlNode(featureRow(index));
+          list.appendChild(row);
+          if(fits())return;
+          row.remove();
+          if(!list.children.length)container.remove();
+          newPage();
+          start();
+          row = htmlNode(featureRow(index));
+          list.appendChild(row);
+          if(!fits())throw new Error('方案特點無法排入 A4。');
+        });
       }
 
       newPage();
@@ -1154,34 +1303,12 @@
       if(on('showCash') && columns('cash').length && rows.length){
         addTable('cash',rows);
       }
-      if(on('showFeatures')){
-        let container;
-        let list;
-        function start(){
-          container = htmlNode(featureSection());
-          body().appendChild(container);
-          list = container.querySelector('.feature-list');
-        }
-        start();
-        FEATURES.forEach((_,index) => {
-          let row = htmlNode(featureRow(index));
-          list.appendChild(row);
-          if(fits())return;
-          row.remove();
-          if(!list.children.length)container.remove();
-          if(body().children.length<=2){
-            throw new Error('方案特點無法排入 A4，請縮短標題。');
-          }
-          newPage();
-          start();
-          row = htmlNode(featureRow(index));
-          list.appendChild(row);
-          if(!fits())throw new Error('方案特點無法排入 A4。');
-        });
-      }
+      if(on('showFeatures'))addFeatures();
+
       pages.forEach((page,index) => {
         page.querySelector('.footer').outerHTML = footer(index+1,pages.length);
       });
+      pages.forEach(page => { page.dataset.h = page.offsetHeight; });
       return pages;
     }
 
@@ -1205,9 +1332,11 @@
         const scale = zoom==='fit'?Math.min(1,width/CONFIG.width):Number(zoom);
         $('previewPages').style.width = Math.max(width,CONFIG.width*scale)+'px';
         frames.forEach(element => {
+          const sheet = element.querySelector('.sheet');
+          const h = Number(sheet.dataset.h) || CONFIG.height;
           element.style.width = CONFIG.width*scale+'px';
-          element.style.height = CONFIG.height*scale+'px';
-          element.querySelector('.sheet').style.transform = 'scale('+scale+')';
+          element.style.height = h*scale+'px';
+          sheet.style.transform = 'scale('+scale+')';
         });
       });
     }
@@ -1242,10 +1371,13 @@
           fragment.append(wrapper,label);
         });
         $('previewPages').replaceChildren(fragment);
-        $('previewBadge').textContent = pages.length+' 頁 · '+state.selected.size+' 個年度';
+        $('previewBadge').textContent = (layout()==='one' ? '單頁長圖' : pages.length+' 頁')
+          + ' · '+state.selected.size+' 個年度';
         $('previewHelp').textContent = wantsTables()&&!state.selected.size
           ? '請選擇生成年度，或關閉年度金額表後再匯出。'
-          : 'A4 直向 · 預覽與匯出共用分頁 · PNG 每頁 1588 × 2246 像素';
+          : (layout()==='one'
+              ? '全部內容在同一頁 · PNG 為一張長圖，PDF 為單頁長版'
+              : 'A4 直向 · 智能分頁，同一部分盡量不拆開');
         resizePreview();
       }catch(error){
         previewValid = false;
@@ -1325,9 +1457,7 @@
         const pages = buildPages();
         const filename = ($('posterTitle').value.trim() || '危疾保障')
           .replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,80);
-        const pdf = kind==='pdf' ? new window.jspdf.jsPDF({
-          unit:'mm',format:'a4',orientation:'portrait',compress:true
-        }) : null;
+        let pdf = null;
         if(kind==='png')closeGallery(false);
 
         for(let index=0;index<pages.length;index++){
@@ -1338,15 +1468,22 @@
             scale:CONFIG.exportScale,
             backgroundColor:'#ffffff',
             windowWidth:1200,
-            windowHeight:CONFIG.height,
+            windowHeight:Number(pages[index].dataset.h) || CONFIG.height,
             scrollX:0,
             scrollY:0,
             logging:false
           });
           try{
-            if(pdf){
-              if(index)pdf.addPage();
-              pdf.addImage(canvas.toDataURL('image/jpeg',.97),'JPEG',0,0,210,297,undefined,'FAST');
+            if(kind==='pdf'){
+              const mmH = 210*canvas.height/canvas.width;
+              if(!pdf){
+                pdf = new window.jspdf.jsPDF({
+                  unit:'mm',format:[210,mmH],orientation:'portrait',compress:true
+                });
+              }else{
+                pdf.addPage([210,mmH],'portrait');
+              }
+              pdf.addImage(canvas.toDataURL('image/jpeg',.97),'JPEG',0,0,210,mmH,undefined,'FAST');
             }else{
               const blob = await new Promise((resolve,reject) => {
                 canvas.toBlob(result => result ? resolve(result)
@@ -1359,15 +1496,15 @@
               const image = document.createElement('img');
               image.src = url;
               image.alt = '海報第 '+(index+1)+' 頁';
-              image.width = CONFIG.width*CONFIG.exportScale;
-              image.height = CONFIG.height*CONFIG.exportScale;
+              image.width = canvas.width;
+              image.height = canvas.height;
               const anchor = document.createElement('a');
               anchor.className = 'btn primary';
               anchor.href = url;
               anchor.download = filename+'_'+String(index+1).padStart(2,'0')+'.png';
               anchor.textContent = '下載第 '+(index+1)+' 頁 PNG';
               const caption = document.createElement('p');
-              caption.textContent = '1588 × 2246 像素 · 可長按圖片儲存';
+              caption.textContent = canvas.width+' × '+canvas.height+' 像素 · 可長按圖片儲存';
               card.append(image,anchor,caption);
               $('imageGrid').appendChild(card);
             }
@@ -1377,7 +1514,7 @@
           }
           await yieldTask();
         }
-        if(pdf){
+        if(kind==='pdf'){
           download(pdf.output('blob'),filename+'_保障摘要.pdf');
           message('PDF 已生成，已發出下載請求。','success');
         }else{
@@ -1410,6 +1547,7 @@
       $('yearList').replaceChildren();
       $('fileSummary').replaceChildren();
       ['yearPanel','settingsPanel','diagnosticButton'].forEach(id => $(id).classList.add('hidden'));
+      setMode('key',false);
       closeGallery(false);
       message('已清空，請選擇 PDF。');
       progress(null);
@@ -1456,6 +1594,11 @@
         if(files?.[0])upload(files[0]);
       });
 
+      $('yearMode').addEventListener('click',event => {
+        const button = event.target.closest('button[data-mode]');
+        if(!button || busy)return;
+        setMode(button.dataset.mode);
+      });
       $('yearSearch').addEventListener('input',renderYears);
       $('yearList').addEventListener('change',event => {
         const input = event.target.closest('input[data-year]');
@@ -1477,7 +1620,7 @@
         schedulePreview();
       });
       $('milestones').addEventListener('click',() => {
-        selectMilestones();
+        state.selected = keySelection();
         renderYears();
         schedulePreview();
       });
