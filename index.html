@@ -57,7 +57,13 @@
   .app-header p{font-size:12px;color:#aeb8cd;line-height:1.8;margin:0}
   main{max-width:1488px;margin:-52px auto 0;padding:0 24px 30px;position:relative}
 
-  /* 步驟導覽列 */
+  /* 右上角簡繁切換 */
+  .lang-top{position:absolute;right:0;top:0;width:150px;z-index:2}
+  .lang-top .seg{background:rgba(255,255,255,.14)}
+  .lang-top .seg button{color:#c9d6e8;padding:8px 6px;font-size:12px}
+  .lang-top .seg button.on{background:linear-gradient(145deg,#c9a24b,#a8853a);color:#fff}
+  @media(max-width:560px){.lang-top{position:static;width:150px;margin-bottom:14px}}
+
   .nav{
     position:sticky;top:10px;z-index:20;display:flex;gap:8px;
     padding:10px;margin-bottom:20px;overflow:auto;
@@ -150,11 +156,9 @@
   }
   .text-input:focus{outline:none;border-color:var(--ui-gold);box-shadow:0 0 0 3px rgba(201,162,75,.15)}
 
-  /* 年度模式切換 */
   .seg{display:flex;background:#eef1f7;border-radius:13px;padding:4px;gap:4px}
   .seg button{flex:1;border:0;background:none;padding:11px 6px;border-radius:10px;font-weight:800;font-size:13px;color:#667085}
   .seg button.on{background:var(--ui-navy);color:white;box-shadow:0 4px 10px rgba(14,26,51,.2)}
-  /* 重點保單年度設定 */
   .key-box{border:1px solid #ecd9a8;background:#fdf8ec;border-radius:14px;padding:12px}
   .key-title{font-size:12px;font-weight:750;color:var(--ui-navy);margin-bottom:10px}
   .key-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
@@ -197,12 +201,7 @@
     box-shadow:0 10px 28px rgba(16,24,40,.06);
   }
   .toolbar strong{font-family:var(--serif);font-size:17px;color:var(--ui-navy);letter-spacing:1px}
-  .badge{
-    display:inline-block;font-size:10px;padding:5px 9px;background:#fbf4e4;
-    color:#8a6a1f;border:1px solid #e7d3a1;border-radius:99px;margin-left:7px;
-  }
   .preview-panel{scroll-margin-top:90px}
-  .preview-help{font-size:11px;line-height:1.8;color:#8993a5;margin:0 4px 12px}
   .preview-scroll{padding:22px;overflow:auto;min-height:500px;border-radius:20px;background:#e2e7ef;border:1px solid #dce2ec}
   .placeholder{display:grid;place-items:center;background:white;min-height:470px;border-radius:15px;padding:25px;text-align:center}
   .placeholder h3{font-family:var(--serif);font-size:18px;color:var(--ui-navy);letter-spacing:1px}
@@ -213,7 +212,7 @@
   details.help{font-size:11px;color:var(--ui-muted);line-height:1.9;margin-top:14px}
   details.help summary{cursor:pointer}
 
-  /* ===== 海報樣式：深海軍藍 + 金色專業風格（全中文） ===== */
+  /* ===== 海報樣式 ===== */
   .sheet{
     --navy:#0b1f3a;--blue:#16315a;--gold:#c9a24b;--gold-dark:#a8853a;--gold-soft:#e6c77a;
     --ink:#1c2b40;--muted:#5d6e86;--line:#cdd6e5;
@@ -234,19 +233,14 @@
   .brand-text b{display:block;font-family:var(--serif);font-size:20px;font-weight:900;letter-spacing:7px;color:var(--navy);line-height:1.3}
   .report-type{font-family:var(--serif);font-size:11px;color:var(--gold-dark);letter-spacing:3px;border:1px solid var(--gold);border-radius:20px;padding:5px 13px;font-weight:900;line-height:1.4}
 
-  /* 頂部橫幅：產品名及副標題白色，其餘金色；中間加入重點數字 */
   .hero{
     background:linear-gradient(120deg,#07142a,#12305a);border-radius:10px 10px 0 0;
-    padding:14px 26px 14px;display:flex;justify-content:space-between;align-items:center;gap:16px;
+    padding:16px 26px 16px;display:flex;justify-content:space-between;align-items:center;gap:16px;
     border-bottom:3px solid var(--gold);
   }
-  .hero-main{min-width:0;flex:none}
-  .hero small{
-    display:block;color:var(--gold-soft);font-family:var(--serif);font-size:11px;
-    letter-spacing:4px;font-weight:900;line-height:1.6;margin:0;
-  }
+  .hero-main{min-width:0}
   .hero h1{
-    margin:2px 0 0;font-family:var(--serif);font-size:32px;letter-spacing:5px;font-weight:900;
+    margin:0;font-family:var(--serif);font-size:34px;letter-spacing:5px;font-weight:900;
     line-height:1.4;color:#fff;
   }
   .hero h1 .tn{color:#fff;font-size:1.15em;margin-left:6px}
@@ -254,25 +248,16 @@
   .hero-rule i{display:block;width:6px;height:6px;background:var(--gold);transform:rotate(45deg)}
   .hero-rule b{display:block;width:110px;height:1px;background:linear-gradient(90deg,var(--gold),rgba(201,162,75,0))}
   .hero-sub{font-family:var(--serif);font-size:13px;letter-spacing:5px;color:#fff;font-weight:900;line-height:1.6}
-  .hero-stats{
-    flex:1;min-width:0;display:flex;flex-direction:column;gap:7px;
-    border-left:1px solid rgba(201,162,75,.45);padding:2px 0 2px 18px;margin-left:4px;
-  }
-  .hero-stats div{font-size:11.5px;line-height:1.5;color:#c9d6e8;font-weight:700;white-space:nowrap}
-  .hero-stats b{
-    font-family:var(--serif);font-size:17px;font-weight:900;color:var(--gold-soft);
-    margin-right:5px;line-height:1;
-  }
-  .hero aside{color:var(--gold-soft);font-family:var(--serif);text-align:right;font-weight:900;flex:none}
-  .hero aside .a1{display:block;font-size:11px;letter-spacing:3px;line-height:1.6;color:var(--gold-soft)}
-  .hero aside .a2{display:block;font-size:15px;line-height:1.5;color:var(--gold-soft);white-space:nowrap}
-  .hero aside .a2 .tn{font-size:1.9em;margin:0 4px 0 0;vertical-align:middle}
+  .hero aside{color:#fff;font-family:var(--serif);text-align:right;font-weight:900;flex:none}
+  .hero aside .a0{display:block;font-size:11px;letter-spacing:4px;line-height:1.7;color:#fff}
+  .hero aside .a1{display:block;font-size:12px;letter-spacing:4px;line-height:1.7;color:#fff}
+  .hero aside .a2{display:block;font-size:15px;line-height:1.5;color:#fff;white-space:nowrap}
+  .hero aside .a2 .tn{font-size:1.9em;margin:0 4px 0 0;vertical-align:middle;color:#fff}
   .tn{
     display:inline-block;font-family:var(--serif);font-size:1.3em;font-weight:900;letter-spacing:1px;
     color:var(--gold-soft);line-height:1.1;
   }
 
-  /* 基本資料：雙欄卡片式 */
   .basic-grid{
     display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-top:0;
     background:#f4f7fc;
@@ -360,6 +345,12 @@
   <body>
   <header class="app-header">
     <div class="header-inner">
+      <div class="lang-top">
+        <div class="seg" id="langMode" role="group" aria-label="海報文字">
+          <button type="button" data-lang="tc" class="on">繁體</button>
+          <button type="button" data-lang="sc">簡體</button>
+        </div>
+      </div>
       <div class="eyebrow">CRITICAL ILLNESS · SUMMARY STUDIO</div>
       <h1>危疾計劃書<em> · 海報工具</em></h1>
       <p>上載計劃書，選擇年度與內容，再匯出高清 PDF 海報或 Excel 報表。</p>
@@ -490,13 +481,12 @@
 
       <section class="preview-panel" id="previewPanel" aria-label="海報預覽">
         <div class="toolbar">
-          <div><strong>海報預覽</strong><span class="badge" id="previewBadge">尚未上載</span></div>
+          <div><strong>海報預覽</strong></div>
           <div class="actions">
             <button class="btn primary" id="pdfButton" disabled>下載高清 PDF</button>
             <button class="btn gold" id="excelButton" disabled>匯出 Excel</button>
           </div>
         </div>
-        <p class="preview-help" id="previewHelp">單頁長圖 · PDF 與預覽內容一致</p>
         <div class="preview-scroll" id="previewScroll">
           <div id="previewPages">
             <div class="placeholder">
@@ -574,6 +564,20 @@
       '具備儲蓄功能，未有理賠的假設下，隨年月增長，預期退保總額可超過總保費；非保證利益可能調整，甚至為零，並非保證持續增長。',
       '受保人的配偶為保單持有人或受益人，於 75 歲前不幸身故，且保單已生效至少兩年，可按條款豁免基本計劃往後的保費。'
     ];
+
+    /* ===== 繁體 → 簡體 ===== */
+    const T2S = {};
+    ('壽寿 儲储 愛爱 計计 劃划 齡龄 歲岁 單单 貨货 幣币 時时 額额 費费 積积 繳缴 總总 賠赔 償偿 預预 發发 還还 證证 現现 價价 終终 紅红 條条 點点 為为 種种 並并 療疗 車车 禍祸 須须 嚴严 兒儿 腦脑 遜逊 數数 達达 臟脏 風风 餘余 續续 懷怀 寶宝 後后 獲获 範范 圍围 適适 於于 約约 選选 項项 減减 應应 備备 長长 設设 隨随 過过 調调 兩两 製制 來来 檔档 個个 資资 專专 業业 報报 頁页 圖图 與与 書书 讀读 詳详 說说 擇择 號号 錄录 當当 將将 內内 險险')
+      .split(' ').forEach(pair => { if(pair.length>=2) T2S[pair[0]] = pair[1]; });
+    let lang = 'tc';
+    const conv = text => lang==='sc' && typeof text==='string'
+      ? text.replace(/[\u4e00-\u9fff]/g,char => T2S[char] || char) : text;
+    function convertNode(root){
+      if(lang!=='sc')return;
+      const walker = document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+      let node;
+      while((node = walker.nextNode()))node.nodeValue = conv(node.nodeValue);
+    }
 
     const DATA_KEYS = ['year','age','premium','cashG','cashN','cash','claimG','claimN','claim'];
     const ORDERS = [
@@ -922,7 +926,6 @@
       if(first && meta.sum != null && first.claimG>=meta.sum){
         meta.upgrade = first.claimG-meta.sum;
       }
-      // 累積繳付總保費：每年保費 × 供款期；讀不到時用最後一年的累計保費
       if(meta.annual != null && meta.term != null){
         meta.total = Math.round(meta.annual*meta.term*100)/100;
       }else{
@@ -978,7 +981,7 @@
       }
     }
 
-    /* ===== 年度選擇：重點年度（可輸入保單年度）／自選 ===== */
+    /* ===== 年度選擇 ===== */
     function parseKeyInput(){
       const list = String($('keyInput').value).split(/[,，、;；\s]+/)
         .map(text => Number(text)).filter(n => Number.isInteger(n) && n > 0);
@@ -1069,7 +1072,6 @@
       setBusy(true);
       progress(0);
       placeholder('正在讀取計劃書','正在提取文字及驗證年度金額，請稍候。');
-      $('previewBadge').textContent = '讀取中';
       message('正在載入 PDF 解析程式…');
       try{
         const pages = await readPages(file);
@@ -1105,7 +1107,7 @@
       }
     }
 
-    /* ===== 海報 HTML（全中文） ===== */
+    /* ===== 海報 HTML ===== */
     const LOGO = '<svg width="38" height="42" viewBox="0 0 40 44" aria-hidden="true">'
       + '<path d="M20 2 L36 8 V22 C36 32 29 39 20 42 C11 39 4 32 4 22 V8 Z" fill="#0b1f3a" stroke="#c9a24b" stroke-width="2" stroke-linejoin="round"/>'
       + '<path d="M20 6.5 L32 11 V22 C32 29.5 27 35 20 37.5 C13 35 8 29.5 8 22 V11 Z" fill="none" stroke="#e6c77a" stroke-width=".7" opacity=".6"/>'
@@ -1121,15 +1123,11 @@
     }
 
     function hero(){
-      return '<header class="hero"><div class="hero-main"><small>危疾 · 人壽 · 儲蓄</small>'
+      return '<header class="hero"><div class="hero-main">'
         + '<h1>'+bigNumbers($('posterTitle').value.trim() || '愛伴航 2')+'</h1>'
         + '<div class="hero-rule"><i></i><b></b></div>'
         + '<div class="hero-sub">全方位危疾保障</div></div>'
-        + '<div class="hero-stats">'
-        + '<div><b>115</b>種受保疾病</div>'
-        + '<div><b>11</b>倍賠償總額（最高）</div>'
-        + '<div><b>10</b>次額外多重賠償（最多）</div></div>'
-        + '<aside><span class="a1">三合一保障</span>'
+        + '<aside><span class="a0">危疾 · 人壽 · 儲蓄</span><span class="a1">三合一保障</span>'
         + (state.meta.term==null?'':'<span class="a2"><span class="tn">'+state.meta.term+'</span>年供款計劃</span>')
         + '</aside></header>';
     }
@@ -1229,6 +1227,7 @@
       const page = document.createElement('article');
       page.className = 'sheet';
       page.innerHTML = '<div class="page-body">'+html+'</div>'+footer();
+      convertNode(page);
       host.appendChild(page);
       page.dataset.h = page.offsetHeight;
       return page;
@@ -1269,13 +1268,11 @@
       previewValid = true;
       if(!state.rows.length){
         placeholder();
-        $('previewBadge').textContent = '尚未提取';
         sync();
         return;
       }
       if(!hasContent()){
         placeholder('尚未選擇內容','請勾選海報內容或生成年度。');
-        $('previewBadge').textContent = '未選內容';
         sync();
         return;
       }
@@ -1285,15 +1282,10 @@
         wrapper.className = 'page-frame';
         wrapper.appendChild(page.cloneNode(true));
         $('previewPages').replaceChildren(wrapper);
-        $('previewBadge').textContent = '單頁長圖 · '+state.selected.size+' 個年度';
-        $('previewHelp').textContent = wantsTables()&&!state.selected.size
-          ? '請選擇生成年度，或關閉年度金額表後再匯出。'
-          : '全部內容在同一頁 · PDF 為高清單頁長版，Excel 為專業報表（另附全部年度工作表）';
         resizePreview();
       }catch(error){
         previewValid = false;
         placeholder('暫時無法排版',errorText(error));
-        $('previewBadge').textContent = '請調整設定';
       }finally{
         $('exportHost').replaceChildren();
         sync();
@@ -1319,8 +1311,8 @@
     }
 
     function safeFilename(){
-      return ($('posterTitle').value.trim() || '危疾保障')
-        .replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,80);
+      return conv(($('posterTitle').value.trim() || '危疾保障')
+        .replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,80));
     }
 
     function canExport(){
@@ -1385,7 +1377,7 @@
             unit:'mm',format:[210,mmH],orientation:'portrait',compress:true
           });
           pdf.addImage(canvas.toDataURL('image/jpeg',0.99),'JPEG',0,0,210,mmH);
-          download(pdf.output('blob'),safeFilename()+'_保障摘要.pdf');
+          download(pdf.output('blob'),safeFilename()+'_'+conv('保障摘要')+'.pdf');
         }finally{
           canvas.width = 0;
           canvas.height = 0;
@@ -1402,7 +1394,7 @@
       }
     }
 
-    /* ===== 匯出 Excel（ExcelJS）：工作表 1「保障摘要」＋工作表 2「全部年度」 ===== */
+    /* ===== 匯出 Excel ===== */
     async function exportExcel(){
       if(!canExport())return;
       setBusy(true);
@@ -1413,7 +1405,7 @@
         progress(40);
         message('正在生成 Excel…');
 
-        const FONT = 'Microsoft JhengHei';
+        const FONT = lang==='sc' ? 'Microsoft YaHei' : 'Microsoft JhengHei';
         const COLOR = {
           navy:'FF0B1F3A', blue:'FF16315A', head:'FF1D3D6E', gold:'FFC9A24B',
           goldDark:'FFA8853A', goldSoft:'FFE6C77A', cream:'FFFBF3DE', light:'FFF4F7FC',
@@ -1426,11 +1418,11 @@
         const moneyFmt = v => Number.isInteger(v) ? '#,##0' : '#,##0.00';
 
         const wb = new window.ExcelJS.Workbook();
-        wb.creator = '危疾計劃書海報工具';
+        wb.creator = conv('危疾計劃書海報工具');
         wb.created = new Date();
 
-        /* ---------- 工作表 1：保障摘要 ---------- */
-        const ws = wb.addWorksheet('保障摘要',{
+        /* ---------- 工作表 1 ---------- */
+        const ws = wb.addWorksheet(conv('保障摘要'),{
           views:[{showGridLines:false}],
           properties:{tabColor:argb(COLOR.gold)},
           pageSetup:{
@@ -1451,7 +1443,7 @@
             if(o.border)x.border = o.border;
           }
           const cell = ws.getCell(row,c1);
-          cell.value = value;
+          cell.value = conv(value);
           cell.font = {
             name:FONT,size:o.size||11,bold:!!o.bold,italic:!!o.italic,color:argb(o.color||COLOR.ink)
           };
@@ -1464,7 +1456,6 @@
         }
         const gap = (h=10) => { ws.getRow(r).height = h; r++; };
 
-        // ---- 標題橫幅 ----
         ws.getRow(r).height = 6;
         for(let c=FIRST;c<=LAST;c++)ws.getCell(r,c).fill = solid(COLOR.gold);
         r++;
@@ -1475,7 +1466,7 @@
           {fill:COLOR.navy,color:COLOR.white,size:30,bold:true,h:'left',indent:2,height:52});
         r++;
         put(r,FIRST,LAST,
-          '危疾 · 人壽 · 儲蓄'+(state.meta.term==null?'':'    |    '+state.meta.term+' 年供款計劃'),
+          '危疾 · 人壽 · 儲蓄    |    三合一保障'+(state.meta.term==null?'':'    |    '+state.meta.term+' 年供款計劃'),
           {fill:COLOR.navy,color:COLOR.goldSoft,size:12,h:'left',indent:2,height:28});
         r++;
         ws.getRow(r).height = 4;
@@ -1499,7 +1490,6 @@
           r++;
         }
 
-        // ---- 基本資料 ----
         if(on('showBasic')){
           const fields = BASIC.filter(field => on('basic-'+field.id));
           if(fields.length){
@@ -1596,7 +1586,6 @@
         if(on('showClaim'))table('claim',rows);
         if(on('showCash'))table('cash',rows);
 
-        // ---- 方案特點 ----
         if(on('showFeatures')){
           section('方案特點');
           FEATURES.forEach((text,i) => {
@@ -1618,7 +1607,7 @@
         progress(65);
 
         /* ---------- 工作表 2：全部年度 ---------- */
-        const ws2 = wb.addWorksheet('全部年度',{
+        const ws2 = wb.addWorksheet(conv('全部年度'),{
           views:[{state:'frozen',xSplit:2,ySplit:3,showGridLines:false}],
           properties:{tabColor:argb(COLOR.navy)},
           pageSetup:{
@@ -1643,7 +1632,7 @@
 
         ws2.mergeCells(1,1,1,N2);
         const t = ws2.getCell(1,1);
-        t.value = ($('posterTitle').value.trim() || '愛伴航 2')+' · 全部年度數字';
+        t.value = conv(($('posterTitle').value.trim() || '愛伴航 2')+' · 全部年度數字');
         t.font = {name:FONT,size:16,bold:true,color:argb(COLOR.white)};
         t.alignment = {vertical:'middle',horizontal:'left',indent:1};
         for(let c=1;c<=N2;c++)ws2.getCell(1,c).fill = solid(COLOR.navy);
@@ -1651,14 +1640,14 @@
 
         ws2.mergeCells(2,1,2,N2);
         const s = ws2.getCell(2,1);
-        s.value = '共 '+state.rows.length+' 個年度 · 單位：'+(state.meta.currency || '保單貨幣');
+        s.value = conv('共 '+state.rows.length+' 個年度 · 單位：'+(state.meta.currency || '保單貨幣'));
         s.font = {name:FONT,size:9,color:argb(COLOR.muted)};
         s.alignment = {vertical:'middle',horizontal:'left',indent:1};
         ws2.getRow(2).height = 22;
 
         HEAD2.forEach((h,i) => {
           const cell = ws2.getCell(3,i+1);
-          cell.value = h[0];
+          cell.value = conv(h[0]);
           cell.font = {name:FONT,size:10.5,bold:true,color:argb(COLOR.white)};
           cell.alignment = {vertical:'middle',horizontal:'center',wrapText:true};
           cell.fill = solid(COLOR.head);
@@ -1701,7 +1690,7 @@
         const buffer = await wb.xlsx.writeBuffer();
         download(new Blob([buffer],{
           type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-        }),safeFilename()+'_保障摘要.xlsx');
+        }),safeFilename()+'_'+conv('保障摘要')+'.xlsx');
         message('Excel 已生成（含「全部年度」工作表），已發出下載請求。','success');
       }catch(error){
         message('匯出失敗：'+errorText(error),'error');
@@ -1778,7 +1767,15 @@
         setMode(button.dataset.mode);
       });
 
-      // 重點保單年度輸入
+      $('langMode').addEventListener('click',event => {
+        const button = event.target.closest('button[data-lang]');
+        if(!button || busy)return;
+        lang = button.dataset.lang;
+        document.querySelectorAll('#langMode button').forEach(b =>
+          b.classList.toggle('on',b===button));
+        renderPreview();
+      });
+
       $('keyInput').addEventListener('input',applyKeys);
       $('step5').addEventListener('click',() => { fillKeyInput(5); applyKeys(); });
       $('step10').addEventListener('click',() => { fillKeyInput(10); applyKeys(); });
