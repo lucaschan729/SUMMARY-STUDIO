@@ -1267,7 +1267,7 @@
         html += renderSection(s,rows);
       });
       const page = document.createElement('article');
-      page.className = 'sheet'+(big?' big':'');
+      page.className = 'sheet'+(big?' big':'')+(product.themeClass?' '+product.themeClass:'');
       page.lang = lang==='sc' ? 'zh-CN' : 'zh-HK';
       page.innerHTML = '<div class="page-body">'+html+'</div>'+footer();
       convertNode(page);
@@ -1707,7 +1707,7 @@
             const cell = ws2.getCell(rowNo,k+1);
             cell.value = Number.isFinite(value) ? value : '—';
             const isLead = key==='year' || key==='age';
-            const isNon = key==='cashN' || key==='claimN';
+            const isNon = key==='cashN' || key==='claimN' || key==='final' || key==='bonus';
             cell.font = {
               name:FONT,size:11,bold:isLead || key==='cash' || key==='claim',
               color:argb(isNon?COLOR.muted:COLOR.navy)
