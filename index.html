@@ -635,6 +635,7 @@
     }
 
     /* ===== 產品區塊小工具 ===== */
+    const visible = s => !s.when || !!s.when(state.meta);
     const secOn = s => on('sec-'+s.id);
     const colsOf = s => s.columns.filter(c => on('col-'+s.id+'-'+c.id));
     const sectionsOf = type => product.sections.filter(s => s.type === type);
@@ -647,7 +648,8 @@
     function hasContent(){
       if(!product)return false;
       const basicOn = sectionsOf('basic').some(s => secOn(s) && product.basic.some(f => on('basic-'+f.id)));
-      const textOn = product.sections.some(s => (s.type==='callout' || s.type==='list') && secOn(s));
+      const textOn = product.sections.some(s =>
+        (s.type==='callout' || s.type==='list' || s.type==='custom') && secOn(s));
       return basicOn || (wantsTables() && state.selected.size > 0) || textOn;
     }
 
@@ -1033,12 +1035,13 @@
 
     function buildSettings(){
       if(!product)return;
-      $('secOptions').innerHTML = product.sections.map(s =>
+      const secs = product.sections.filter(visible);
+      $('secOptions').innerHTML = secs.map(s =>
         '<label class="check"><input id="sec-'+s.id+'" type="checkbox"'
         + (s.default===false?'':' checked')+'>'+esc(s.label)+'</label>'
       ).join('') + '<label class="check"><input id="showYearNumber" type="checkbox" checked>顯示保單年度</label>';
 
-      $('advGroups').innerHTML = product.sections.map(s => {
+      $('advGroups').innerHTML = secs.map(s => {
         if(s.type==='table'){
           return '<div class="group" id="grp-'+s.id+'"><div class="group-title">'+esc(s.label)+'欄位</div><div class="checks">'
             + s.columns.map(c => '<label class="check"><input id="col-'+s.id+'-'+c.id+'" type="checkbox"'
@@ -1104,6 +1107,24 @@
         diagnostic += '產品：'+product.name+'\n';
         const rows = await extractRows(pdfPages);
         const meta = product.meta(pdfPages,rows);
+
+        /* 補充解析（例如現金提取方案），失敗不影響主要資料 */
+        let extraNote = '';
+        let extraWarn = false;
+        if(typeof product.extra === 'function'){
+          try{
+            const ex = product.extra(pdfPages,rows) || {};
+            if(ex.meta)Object.assign(meta,ex.meta);
+            extraNote = ex.note || '';
+            extraWarn = !!ex.warn;
+            if(ex.detail)diagnostic += ex.detail+'\n';
+          }catch(error){
+            extraNote = '補充資料解析失敗：'+errorText(error);
+            extraWarn = true;
+          }
+          diagnostic += '\n補充解析：'+(extraNote || '完成')+'\n';
+        }
+
         state = {source:file.name,rows,meta,selected:new Set()};
         buildSettings();
         $('keyInput').value = product.keyYears;
@@ -1113,9 +1134,11 @@
           meta[field.id] == null || meta[field.id] === ''
         ).map(field => field.label);
         diagnostic += '\n已提取年度：'+rows.length+'\n未能確定欄位：'+(missing.join('、') || '無')+'\n';
+        if(extraWarn)$('diagnosticButton').classList.remove('hidden');
         message('已識別產品：'+product.name+'\n已讀取 '+rows.length+' 個年度，請核對原計劃書。'
-          + (missing.length?'\n未能確定的欄位以「—」顯示：'+missing.join('、'):''),
-          missing.length?'':'success');
+          + (missing.length?'\n未能確定的欄位以「—」顯示：'+missing.join('、'):'')
+          + (extraNote?'\n'+extraNote:''),
+          (missing.length || extraWarn)?'':'success');
       }catch(error){
         state = emptyState();
         diagnostic += '\n錯誤：'+errorText(error);
@@ -1245,11 +1268,21 @@
         + '</section>';
     }
 
+    /* 自訂區塊：由產品檔案提供 html(ctx) 及 excel(ctx) */
+    const customCtx = () => ({
+      meta:state.meta,rows:state.rows,selected:state.selected,fmt,esc,head:sectionHead
+    });
+
+    function customSection(s){
+      return typeof s.html === 'function' ? (s.html(customCtx()) || '') : '';
+    }
+
     function renderSection(s,rows){
       if(s.type==='basic')return basicTable(s);
       if(s.type==='callout')return calloutAttached(s,rows) ? '' : calloutSection(s);
       if(s.type==='table')return annualTable(s,rows);
       if(s.type==='list')return listSection(s);
+      if(s.type==='custom')return customSection(s);
       return '';
     }
 
@@ -1586,6 +1619,35 @@
           gap();
         }
 
+        /* 自訂區塊：項目格式 {head:'小標題'} 或 {label:'名稱',value:文字或數字} */
+        function customBlock(s){
+          const items = typeof s.excel === 'function' ? (s.excel(customCtx()) || []) : [];
+          if(!items.length)return;
+          section(s.label);
+          items.forEach(item => {
+            if(item.head){
+              put(r,FIRST,LAST,item.head,{
+                fill:COLOR.cream,color:'FF8A6A1F',bold:true,size:11,h:'left',indent:1,height:26,
+                border:{bottom:side('thin','FFEADFC0')}
+              });
+              r++;
+              return;
+            }
+            const isNum = typeof item.value === 'number' && Number.isFinite(item.value);
+            const bottom = {bottom:side('thin',COLOR.line)};
+            put(r,FIRST,MID,item.label,{
+              fill:COLOR.light,color:COLOR.navy,bold:true,size:11,h:'left',indent:1,height:26,
+              border:{...bottom,right:side('medium',COLOR.gold)}
+            });
+            put(r,MID+1,LAST,item.value==null?'—':item.value,{
+              fill:COLOR.white,color:COLOR.navy,bold:true,size:12,
+              numFmt:isNum?moneyFmt(item.value):undefined,border:bottom
+            });
+            r++;
+          });
+          gap();
+        }
+
         const SPANS = {1:[6,6],2:[4,4],3:[3,3],4:[4,2]};
         function tableBlock(s,rows){
           const cols = colsOf(s);
@@ -1655,6 +1717,7 @@
           else if(s.type==='callout')calloutBlock(s);
           else if(s.type==='table')tableBlock(s,selectedRows);
           else if(s.type==='list')listBlock(s);
+          else if(s.type==='custom')customBlock(s);
         });
 
         ws.pageSetup.printArea = 'A1:N'+(r-1);
@@ -1669,7 +1732,8 @@
             margins:{left:.4,right:.4,top:.5,bottom:.5,header:.3,footer:.3}
           }
         });
-        const HEAD2 = product.allColumns;
+        const HEAD2 = typeof product.allColumns === 'function'
+          ? product.allColumns(state.meta) : product.allColumns;
         ws2.columns = HEAD2.map(h => ({width:h[1]}));
         const N2 = HEAD2.length;
 
@@ -1707,9 +1771,9 @@
             const cell = ws2.getCell(rowNo,k+1);
             cell.value = Number.isFinite(value) ? value : '—';
             const isLead = key==='year' || key==='age';
-            const isNon = key==='cashN' || key==='claimN' || key==='final' || key==='bonus';
+            const isNon = key==='cashN' || key==='claimN' || key==='final' || key==='bonus' || key==='wNon';
             cell.font = {
-              name:FONT,size:11,bold:isLead || key==='cash' || key==='claim',
+              name:FONT,size:11,bold:isLead || key==='cash' || key==='claim' || key==='wTotal',
               color:argb(isNon?COLOR.muted:COLOR.navy)
             };
             cell.alignment = {vertical:'middle',horizontal:'center'};
