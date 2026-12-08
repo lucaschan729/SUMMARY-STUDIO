@@ -1,6 +1,7 @@
-/* 環宇盈活：產品設定檔（含專屬海報主題） */
+/* 環宇盈活／財富盈活：產品設定檔（含專屬海報主題、方案摘要、現金提取方案） */
 (function () {
-  const { normalize } = window.StudioHelpers;
+  const { normalize, parseNumber } = window.StudioHelpers;
+  const T = '.sheet.t-huanyu';
 
   /* ===== 專屬主題：深海藍綠 + 香檳金 ===== */
   const CSS = `
@@ -38,103 +39,60 @@
   .sheet.t-huanyu .feature-row:nth-child(even){background:#e2eff1}
   .sheet.t-huanyu .footer{color:#3d5a63}
   `;
+
+  /* ===== 方案摘要區塊樣式 ===== */
+  const CSS2 = `
+  ${T} .sum{padding:14px 16px 16px;background:#f4f9fa}
+  ${T} .sum-block{margin-top:14px}
+  ${T} .sum-block:first-child{margin-top:0}
+  ${T} .sum-title{display:flex;align-items:center;gap:9px;margin-bottom:8px;font-family:var(--serif);font-size:14px;font-weight:900;color:#062b36;letter-spacing:2px}
+  ${T} .sum-title i{font-style:normal;display:inline-block;min-width:26px;padding:3px 0;text-align:center;border-radius:6px;background:#0c4a5a;color:#ecd79f;font-size:13px;letter-spacing:0}
+  ${T} .sum-title small{margin-left:auto;font-size:9px;font-weight:600;color:#587079;letter-spacing:0;text-align:right}
+  ${T} .sum-sub{margin:10px 0 5px;font-size:11px;font-weight:800;color:#9a7731;letter-spacing:1px}
+  ${T} .sum-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  ${T} .sum-cards.c2{grid-template-columns:repeat(2,1fr)}
+  ${T} .sum-card{padding:9px 11px;background:#fff;border:1px solid #c7dadd;border-left:3px solid #c8a45c;border-radius:6px}
+  ${T} .sum-card small{display:block;font-size:10px;font-weight:700;color:#587079;line-height:1.4}
+  ${T} .sum-card b{display:block;margin-top:3px;font-size:16px;font-weight:900;color:#062b36;line-height:1.3}
+  ${T} .sum-card.gold{background:linear-gradient(90deg,#fbf3de,#f3e1b4);border-color:#e0c681;border-left-color:#9a7731}
+  ${T} .sum-card.gold b{color:#7a4a0c}
+  ${T} .sum-lines{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 10px}
+  ${T} .sum-line{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 11px;background:#fff;border:1px solid #c7dadd;border-radius:6px}
+  ${T} .sum-line span{font-size:11px;font-weight:700;color:#17313a}
+  ${T} .sum-line em{font-style:normal;margin-left:6px;font-size:10px;color:#587079;font-weight:600}
+  ${T} .sum-line b{font-size:14px;font-weight:900;color:#062b36}
+  ${T} .sum-formula{display:flex;align-items:stretch;gap:6px}
+  ${T} .sum-formula .sum-card{flex:1;min-width:0}
+  ${T} .sum-op{flex:none;align-self:center;font-size:20px;font-weight:900;color:#9a7731}
+  ${T} .sum-note{margin-top:7px;font-size:10px;line-height:1.7;color:#587079}
+  ${T} .sum-warn{margin-top:8px;padding:7px 11px;font-size:10px;line-height:1.7;color:#8a2a25;background:#fdeeee;border:1px solid #f1d7d4;border-radius:6px}
+  ${T}.big .sum-title{font-size:19px}
+  ${T}.big .sum-title i{font-size:16px;min-width:32px}
+  ${T}.big .sum-title small{font-size:12px}
+  ${T}.big .sum-sub{font-size:14px}
+  ${T}.big .sum-card small{font-size:13px}
+  ${T}.big .sum-card b{font-size:21px}
+  ${T}.big .sum-line span{font-size:15px}
+  ${T}.big .sum-line em{font-size:13px}
+  ${T}.big .sum-line b{font-size:18px}
+  ${T}.big .sum-op{font-size:26px}
+  ${T}.big .sum-note,${T}.big .sum-warn{font-size:13px}
+  `;
+
   if (!document.getElementById('theme-huanyu')) {
     const style = document.createElement('style');
     style.id = 'theme-huanyu';
-    style.textContent = CSS;
+    style.textContent = CSS + CSS2;
     document.head.appendChild(style);
   }
 
-  window.registerProduct({
-    id: 'huanyu',
-    name: '環宇盈活',
-    title: '環宇盈活',
-    tag: '整付保費儲蓄計劃',
-    themeClass: 't-huanyu',
-    detect: t => /[環环]宇盈活/.test(t),
-    keyYears: '5,10,11,20,30,40,50,60,70,80,93',
-    hero: {
-      sub: '儲蓄保險計劃（整付保費）',
-      lines: ['友邦保險（國際）有限公司', '一筆過付清']
-    },
-    parse: {
-      include: '總賠償金額',
-      exclude: '現金提取後之退保發還金額',
-      /* 欄位順序：前三項必須是 year、age、premium */
-      fields: ['year', 'age', 'premium', 'claimG', 'claim', 'cashG', 'cash',
-               'final', 'final2', 'bonus', 'bonus2', 'gTot'],
-      orders: [
-        /* 依 PDF 文字序列：保證金額*、年度、復歸紅利、總賠償、復歸紅利、保證現金價值、退保總額、保費、終期分紅、終期分紅、(G)、年齡 */
-        { name: '原始序列', index: [1, 11, 7, 0, 3, 5, 6, 8, 9, 2, 4, 10] },
-        { name: '反向序列', index: [10, 0, 4, 11, 8, 6, 5, 3, 2, 9, 7, 1] }
-      ],
-      coordOrders: 0,
-      validate: r => r.claimG > 0
-        && r.final === r.final2 && r.bonus === r.bonus2
-        && Math.abs(r.cashG + r.final + r.bonus - r.cash) <= 2
-        && Math.abs(r.gTot - r.cash) <= 2
-        && r.claim + 2 >= r.cash && r.claim + 2 >= r.claimG
-        && r.claimG + 2 >= r.premium
-    },
-    meta: (pdfPages, rows) => {
-      const meta = {};
-      const full = normalize(pdfPages.map(page => page.raw).join('\n'));
-      meta.age = rows[0].age - rows[0].year;
-      const currency = full.match(/(?:保單貨幣|貨幣)[:：]?(美元|港元|人民幣)/);
-      if (currency) meta.currency = currency[1];
-      meta.payMode = '整付保費（一次過）';
-      meta.total = rows[0].premium;
-      meta.firstClaim = rows[0].claimG;
-      return meta;
-    },
-    basic: [
-      { id: 'age', label: '受保人投保年齡', type: 'age' },
-      { id: 'currency', label: '保單貨幣', type: 'text' },
-      { id: 'payMode', label: '繳費方式', type: 'text' },
-      { id: 'firstClaim', label: '首年身故保證金額', type: 'money' },
-      { id: 'total', label: '一次過繳付保費總額', type: 'money', highlight: true }
-    ],
-    allColumns: [
-      ['保單年度', 10, 'year'],
-      ['年齡（歲）', 11, 'age'],
-      ['繳付保費總額', 16, 'premium'],
-      ['身故保證金額', 16, 'claimG'],
-      ['保證現金價值', 16, 'cashG'],
-      ['非保證終期分紅', 17, 'final'],
-      ['非保證復歸紅利', 17, 'bonus'],
-      ['預期退保總額', 16, 'cash'],
-      ['總賠償金額', 16, 'claim']
-    ],
-    sections: [
-      { id: 'basic', type: 'basic', label: '基本資料' },
-      {
-        id: 'cash', type: 'table', label: '退保發還金額', highlightAge: 100,
-        columns: [
-          { id: 'T', key: 'cash', name: '預期退保總額' },
-          { id: 'G', key: 'cashG', name: '保證現金價值' },
-          { id: 'F', key: 'final', name: '非保證終期分紅', non: true, default: false },
-          { id: 'B', key: 'bonus', name: '非保證復歸紅利', non: true, default: false }
-        ]
-      },
-      {
-        id: 'claim', type: 'table', label: '身故賠償',
-        columns: [
-          { id: 'T', key: 'claim', name: '總賠償金額' },
-          { id: 'G', key: 'claimG', name: '保證金額', default: false },
-          { id: 'P', key: 'premium', name: '繳付保費總額', default: false }
-        ]
-      },
-      {
-        id: 'features', type: 'list', label: '方案特點', page2: true,
-        items: [
-          /* 以下只根據計劃書表格內容撰寫，請按官方宣傳資料核對及替換 */
-          '整付保費計劃：投保時一次過繳付保費，之後無需再供款。',
-          '計劃書按保單年度終結列示各年度數字，包括身故賠償及退保發還金額。',
-          '身故賠償設有保證金額；表中的總賠償金額按計劃書所載兩項計算結果取較高者。',
-          '退保發還金額由保證現金價值，加上非保證的終期分紅及復歸紅利組成；非保證部分並非保證，可能調整，甚至為零。',
-          '計劃書另附「現金提取舉例」，列示提取現金後的退保發還金額變化；提取會影響之後的保單價值，詳情以正式計劃書及條款為準。'
-        ]
-      }
-    ]
-  });
-})();
+  /* ===================================================================
+     現金提取舉例：從 PDF 讀取，並用主表交叉驗證，驗證不過就不顯示
+     =================================================================== */
+  function extractWithdraw(pdfPages, rows) {
+    const byYear = new Map(rows.map(r => [r.year, r]));
+    const offset = rows[0].age - rows[0].year;
+    const KEY = '現金提取後之退保發還金額';
+    const pages = pdfPages.filter(p => p.normalized.includes(KEY));
+    if (!pages.length) {
+      return { note: '未找到「現金提取舉例」頁，提取方案區塊已隱藏。' };
