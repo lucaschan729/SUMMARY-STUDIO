@@ -302,6 +302,25 @@
   #exportHost{position:absolute;left:-12000px;top:0;width:794px;pointer-events:none}
   #exportHost .sheet{transform:none!important;margin:0!important}
 
+  /* 分頁模式：放大文字及數字 */
+  .sheet.big .section-head{font-size:18px;padding:12px 16px}
+  .sheet.big .benefit{font-size:15px}
+  .sheet.big .benefit th{font-size:13px;padding:13px 8px}
+  .sheet.big .benefit td{padding:8px 8px}
+  .sheet.big .benefit .age{font-size:20px}
+  .sheet.big .age small{font-size:12px}
+  .sheet.big .bcell{padding:14px 20px}
+  .sheet.big .bcell .bl{font-size:15px}
+  .sheet.big .bcell .bv{font-size:21px}
+  .sheet.big .bcell.total .bl{font-size:16px}
+  .sheet.big .bcell.total .bv{font-size:27px}
+  .sheet.big .multi small{font-size:12px}
+  .sheet.big .multi .amount{font-size:34px}
+  .sheet.big .multi .times{font-size:16px}
+  .sheet.big .multi .limit{font-size:13px}
+  .sheet.big .feature-row{font-size:16px;line-height:1.85;padding:15px 18px;gap:14px}
+  .sheet.big .feature-index{font-size:22px;min-width:30px}
+
   @media(max-width:1050px){
     .workspace{grid-template-columns:340px minmax(0,1fr);gap:17px}
     .card{padding:18px}.preview-scroll{padding:12px}
@@ -790,13 +809,13 @@
       return candidates[0] || [];
     }
 
-    async function extractRows(pages){
+    async function extractRows(pdfPages){
       const all = [];
-      for(let pageIndex=0;pageIndex<pages.length;pageIndex++){
-        const page = pages[pageIndex];
+      for(let pageIndex=0;pageIndex<pdfPages.length;pageIndex++){
+        const page = pdfPages[pageIndex];
         if(!page.normalized.includes('詳細說明') || page.normalized.includes('總賬一覽表'))continue;
         message('正在驗證第 '+page.n+' 頁的年度金額…');
-        progress(75+((pageIndex+1)/pages.length)*20);
+        progress(75+((pageIndex+1)/pdfPages.length)*20);
         const numeric = numericItems(page.items);
         const candidates = [];
         for(const tolerance of [1.5,2.8,4.2,6]){
@@ -860,9 +879,9 @@
       return rows;
     }
 
-    function extractMeta(pages,rows){
+    function extractMeta(pdfPages,rows){
       const meta = emptyState().meta;
-      const raw = pages.map(page => page.raw).join('\n');
+      const raw = pdfPages.map(page => page.raw).join('\n');
       const full = normalize(raw);
       meta.age = rows[0].age-rows[0].year;
       const currency = full.match(/保單貨幣[:：]?(美元|港元|人民幣)/);
@@ -1180,8 +1199,8 @@
         + '</section>';
     }
 
-    /* part：'all' 全部、'main' 只放主內容、'features' 只放方案特點 */
-    function buildPage(part='all'){
+    /* part：'all' 全部、'main' 只放主內容、'features' 只放方案特點；big 為放大字體 */
+    function buildPage(part='all',big=false){
       const host = $('exportHost');
       host.replaceChildren();
       if(part !== 'features')sectionNo = 0;   // 特點頁接續主頁編號
@@ -1202,7 +1221,7 @@
       }
       if(part !== 'main' && on('showFeatures'))html += featureSection();
       const page = document.createElement('article');
-      page.className = 'sheet';
+      page.className = 'sheet'+(big?' big':'');
       page.innerHTML = '<div class="page-body">'+html+'</div>'+footer();
       convertNode(page);
       host.appendChild(page);
@@ -1333,8 +1352,8 @@
         const split = pages === 'split' && on('showFeatures');
         const sheets = [];
         if(split){
-          sheets.push(buildPage('main').outerHTML);
-          sheets.push(buildPage('features').outerHTML);
+          sheets.push(buildPage('main',true).outerHTML);
+          sheets.push(buildPage('features',true).outerHTML);
         }else{
           sheets.push(buildPage('all').outerHTML);
         }
@@ -1348,7 +1367,7 @@
           .map(style => style.textContent).join('\n');
         const title = safeFilename()+'_'+conv('保障摘要')+'_'+paperName+(split?'_2'+conv('頁'):'');
         const btnText = conv('列印／儲存為 PDF（'+paperName+' 闊度'+(split?'，2 頁':'')+'）');
-        const tipText = conv('按上面按鈕後，目的地選「另存為 PDF」，邊距「無」，縮放「100%」，勾選「背景圖形」。每頁高度已按內容自動調整，紙張大小請保持預設。');
+        const tipText = conv('按上面按鈕後，目的地選「另存為 PDF」，邊距選「無」，縮放「100%」，勾選「背景圖形」，並取消勾選「頁首及頁尾」。紙張大小請保持預設，每頁高度會按內容自動調整。');
 
         const fitScript = '(function(){'
           + 'var PW='+PW+';'
@@ -1393,11 +1412,14 @@
           + '.wrap{position:absolute;top:0;left:0;width:794px;transform-origin:top left}'
           /* 兩邊空白收窄：左右內邊距 38px → 10px */
           + '.wrap .sheet{transform:none!important;margin:0!important;box-shadow:none!important;min-height:0!important;padding-left:10px!important;padding-right:10px!important}'
-          /* 年度表每行固定高度，最後一行（例如 95 歲）與其他行一致 */
-          + '.wrap .benefit td:not(.multi){padding-top:4px!important;padding-bottom:4px!important}'
-          + '.wrap .benefit{height:auto!important}'
-          + '.wrap .benefit tbody tr{height:auto!important}'
-          + '.wrap .benefit tbody tr:last-child td:not(.multi){padding-top:4px!important;padding-bottom:4px!important;height:auto!important;line-height:1.25!important}'
+          /* 年度表行距（一般模式固定；放大模式保留較闊行距） */
+          + '.wrap .sheet:not(.big) .benefit td:not(.multi){padding-top:4px!important;padding-bottom:4px!important}'
+          + '.wrap .benefit,.wrap .benefit tbody tr{height:auto!important}'
+          + '.wrap .sheet:not(.big) .benefit tbody tr:last-child td:not(.multi){padding-top:4px!important;padding-bottom:4px!important;height:auto!important;line-height:1.25!important}'
+          /* 刪除海報底部小字；各部分不可在頁中斷開 */
+          + '.wrap .footer{display:none!important}'
+          + '.wrap .sheet{padding-bottom:22px!important}'
+          + '.wrap .section,.wrap .feature-row,.wrap .basic-grid,.wrap .benefit tr,.wrap .hero{break-inside:avoid;page-break-inside:avoid}'
           + '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}'
           + '@media print{'
           +   '.bar{display:none!important}'
