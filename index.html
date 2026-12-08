@@ -347,7 +347,7 @@
     <nav class="nav" aria-label="快捷操作">
       <div class="nav-title"><b>↓</b><div><span>預覽下載</span><small>PDF 或 Excel</small></div></div>
       <div class="actions">
-        <div class="seg paper-seg" id="paperMode" role="group" aria-label="紙張大小">
+        <div class="seg paper-seg" id="paperMode" role="group" aria-label="紙張寬度">
           <button type="button" data-paper="A4" class="on">A4</button>
           <button type="button" data-paper="A3">A3</button>
         </div>
@@ -1292,7 +1292,7 @@
       return true;
     }
 
-    /* ===== 匯出 PDF（新分頁只放海報，A4／A3，自動撐滿或縮到剛好一頁，向量） ===== */
+    /* ===== 匯出 PDF（新分頁只放海報；寬度 A4／A3，高度按內容自動剪裁，向量） ===== */
     async function exportPDF(){
       if(!canExport())return;
       if(previewDirty)renderPreview();
@@ -1318,35 +1318,32 @@
         await nextFrame();
         const page = buildPage();
 
-        // 紙張：A4 = 794×1122 px，A3 = 1123×1586 px（96dpi）
+        // 紙張寬度：A4 = 794 px，A3 = 1123 px（96dpi）；高度按內容自動決定
         const isA3 = paper === 'A3';
         const PW = isA3 ? 1123 : 794;
-        const PH = isA3 ? 1586 : 1122;
         const paperName = isA3 ? 'A3' : 'A4';
-        // iPad 的列印版面寬度與螢幕寬度不同，自動放大會令內容被切，故固定使用紙張尺寸
-        const IOS = false;
 
         const css = Array.from(document.querySelectorAll('style'))
           .map(style => style.textContent).join('\n');
         const html = page.outerHTML;
         const title = safeFilename()+'_'+conv('保障摘要')+'_'+paperName;
-        const btnText = conv('列印／儲存為 PDF（'+paperName+'）');
-        const tipText = conv('按上面按鈕後，目的地選「另存為 PDF」，紙張選 '+paperName+'，邊距「無」，縮放「100%」，勾選「背景圖形」。iPad：在預覽縮圖上用兩指放大，再按分享，選「儲存到檔案」。');
+        const btnText = conv('列印／儲存為 PDF（'+paperName+' 闊度）');
+        const tipText = conv('按上面按鈕後，目的地選「另存為 PDF」，邊距「無」，縮放「100%」，勾選「背景圖形」。頁面高度已按內容自動調整，毋須再選紙張。iPad：在預覽縮圖上用兩指放大，再按分享，選「儲存到檔案」。');
 
         const fitScript = '(function(){'
-          + 'var IOS='+IOS+',PW='+PW+',P=IOS?1066:1122;'
+          + 'var PW='+PW+';'
           + 'function fit(){'
           +   'var sh=document.querySelector(".sheet"),wrap=document.querySelector(".wrap"),pp=document.querySelector(".paper");'
           +   'if(!sh||!wrap||!pp)return;'
-          +   'var W=IOS?(document.documentElement.clientWidth||PW):PW,K=W/794;'
-          +   'pp.style.width=W+"px";pp.style.height=(P*K)+"px";'
-          +   'wrap.style.transform="scale("+K+")";wrap.style.left="0px";'
+          +   'var K=PW/794;'
           +   'sh.style.height="auto";sh.style.setProperty("--g","0px");'
-          +   'var h=sh.offsetHeight;'
-          +   'if(h>P){var s=P/h;wrap.style.transform="scale("+(K*s)+")";wrap.style.left=(794*K*(1-s)/2)+"px";return;}'
-          +   'var lo=0,hi=60;'
-          +   'for(var i=0;i<14;i++){var m=(lo+hi)/2;sh.style.setProperty("--g",m+"px");if(sh.offsetHeight<=P)lo=m;else hi=m;}'
-          +   'sh.style.setProperty("--g",lo+"px");sh.style.height=P+"px";'
+          +   'wrap.style.transform="scale("+K+")";wrap.style.left="0px";'
+          +   'var H=Math.ceil(sh.offsetHeight*K);'
+          +   'pp.style.width=PW+"px";pp.style.height=H+"px";'
+          +   'var st=document.getElementById("pg");'
+          +   'if(!st){st=document.createElement("style");st.id="pg";document.head.appendChild(st);}'
+          +   'st.textContent="@page{size:"+PW+"px "+H+"px;margin:0}'
+          +     '@media print{html,body{width:"+PW+"px;height:"+H+"px;overflow:hidden}}";'
           + '}'
           + 'window.fitPage=fit;'
           + 'window.addEventListener("resize",fit);'
@@ -1359,34 +1356,28 @@
 
         win.document.open();
         win.document.write('<!DOCTYPE html><html lang="zh-HK"><head><meta charset="UTF-8">'
-          + '<meta name="viewport" content="'+(IOS?'width=device-width,initial-scale=1':'width='+PW)+'">'
+          + '<meta name="viewport" content="width='+PW+'">'
           + '<title>'+esc(title)+'</title>'
           + '<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">'
           + '<style>'+css+'</style>'
           + '<style>'
-          + '@page{size:'+paperName+';margin:0}'
+          + '@page{margin:0}'
           + 'html,body{margin:0;padding:0;background:#e2e7ef}'
-          + '.bar{width:'+(IOS?'100%':PW+'px')+';box-sizing:border-box;padding:14px 20px;background:#0e1a33;color:#fff;font:14px/1.7 -apple-system,sans-serif}'
+          + '.bar{width:'+PW+'px;box-sizing:border-box;padding:14px 20px;background:#0e1a33;color:#fff;font:14px/1.7 -apple-system,sans-serif}'
           + '.bar button{font:inherit;font-weight:700;padding:10px 20px;border:0;border-radius:10px;background:#c9a24b;color:#0e1a33;margin-bottom:8px}'
-          + '.paper{position:relative;width:'+PW+'px;height:'+PH+'px;overflow:hidden;background:#fff;margin:0 auto}'
+          + '.paper{position:relative;width:'+PW+'px;overflow:hidden;background:#fff;margin:0 auto}'
           + '.wrap{position:absolute;top:0;left:0;width:794px;transform-origin:top left}'
           + '.wrap .sheet{--g:0px;transform:none!important;margin:0!important;box-shadow:none!important;min-height:0!important}'
-          /* 可伸展的垂直間距：--g 由腳本自動計算；年度表每行固定收窄，不隨 --g 拉闊 */
-          + '.wrap .section{margin-top:calc(16px + var(--g)*0.6)!important}'
+          /* 年度表每行固定高度，最後一行（例如 95 歲）與其他行一致 */
           + '.wrap .benefit td:not(.multi){padding-top:4px!important;padding-bottom:4px!important}'
-          + '.wrap .benefit th{padding-top:calc(10px + var(--g)*0.5)!important;padding-bottom:calc(10px + var(--g)*0.5)!important}'
-          /* 最後一行（例如 95 歲）與其他行保持相同高度 */
           + '.wrap .benefit{height:auto!important}'
           + '.wrap .benefit tbody tr{height:auto!important}'
           + '.wrap .benefit tbody tr:last-child td:not(.multi){padding-top:4px!important;padding-bottom:4px!important;height:auto!important;line-height:1.25!important}'
-          + '.wrap .feature-row{padding-top:calc(9px + var(--g))!important;padding-bottom:calc(9px + var(--g))!important}'
-          + '.wrap .bcell{padding-top:calc(11px + var(--g)*0.6)!important;padding-bottom:calc(11px + var(--g)*0.6)!important}'
-          + '.wrap .report-top{margin-bottom:calc(14px + var(--g)*0.6)!important}'
           + '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}'
           + '@media print{'
           +   '.bar{display:none!important}'
           +   '.paper{margin:0!important}'
-          +   'html,body{'+(IOS?'width:auto;height:auto':'width:'+PW+'px;height:'+PH+'px')+';overflow:hidden;background:#fff}'
+          +   'html,body{width:'+PW+'px;overflow:hidden;background:#fff}'
           + '}'
           + '</style></head><body>'
           + '<div class="bar"><button type="button" onclick="window.fitPage&&window.fitPage();window.print()">'+esc(btnText)+'</button><div>'+esc(tipText)+'</div></div>'
@@ -1394,7 +1385,7 @@
           + '<script>'+fitScript+'<\/script>'
           + '</body></html>');
         win.document.close();
-        message('已開啟 '+paperName+' 海報分頁，請在新分頁按「列印／儲存為 PDF」。','success');
+        message('已開啟 '+paperName+' 闊度的海報分頁，請在新分頁按「列印／儲存為 PDF」。','success');
       }catch(error){
         try{ win.close(); }catch(e){}
         message('匯出失敗：'+errorText(error),'error');
