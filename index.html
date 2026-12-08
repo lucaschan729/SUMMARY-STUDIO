@@ -64,28 +64,25 @@
   .lang-top .seg button.on{background:linear-gradient(145deg,#c9a24b,#a8853a);color:#fff}
   @media(max-width:560px){.lang-top{position:static;width:150px;margin-bottom:14px}}
 
+  /* 快捷列：紙張、下載 PDF、匯出 Excel */
   .nav{
-    position:sticky;top:10px;z-index:20;display:flex;gap:8px;
-    padding:10px;margin-bottom:20px;overflow:auto;
+    position:sticky;top:10px;z-index:20;display:flex;justify-content:space-between;
+    align-items:center;gap:12px;flex-wrap:wrap;
+    padding:10px 14px;margin-bottom:20px;
     border:1px solid #e6e9f3;border-radius:17px;background:rgba(255,255,255,.96);
     backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
     box-shadow:0 12px 30px rgba(16,24,40,.09);
   }
-  .nav button{
-    flex:1;min-width:150px;display:flex;align-items:center;gap:11px;text-align:left;
-    border:1px solid var(--ui-line);border-radius:13px;padding:10px 14px;
-    background:#f6f8fc;color:var(--ui-muted);
-  }
-  .nav b{
+  .nav-title{display:flex;align-items:center;gap:11px;color:var(--ui-navy)}
+  .nav-title b{
     display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;
-    background:#cfd6e4;color:white;font-size:13px;
+    background:linear-gradient(145deg,#e7d3a1,#a8853a);color:white;font-size:13px;
   }
-  .nav span{display:block;font-size:15px;font-weight:800;line-height:1.2;white-space:nowrap}
-  .nav small{display:block;font-size:11px;font-weight:500;margin-top:3px;white-space:nowrap}
-  .nav button.done{background:#eef3fb;color:var(--ui-navy)}
-  .nav button.done b{background:var(--ui-navy)}
-  .nav button.active{background:var(--ui-navy);color:white;border-color:var(--ui-navy);box-shadow:0 6px 16px rgba(14,26,51,.25)}
-  .nav button.active b{background:linear-gradient(145deg,#e7d3a1,#a8853a)}
+  .nav-title span{display:block;font-size:15px;font-weight:800;line-height:1.2;white-space:nowrap}
+  .nav-title small{display:block;font-size:11px;font-weight:500;margin-top:3px;white-space:nowrap;color:var(--ui-muted)}
+  .nav .actions{margin-left:auto}
+  .paper-seg{min-width:110px}
+  .paper-seg button{padding:8px 10px}
 
   .workspace{display:grid;grid-template-columns:390px minmax(0,1fr);gap:24px;align-items:start}
   .controls,.preview-panel{min-width:0}
@@ -193,16 +190,6 @@
   .group.inactive{opacity:.55}
   .group-title{font-size:12px;font-weight:750;color:var(--ui-navy);margin-bottom:10px;border-left:3px solid var(--ui-gold);padding-left:8px}
   .basic-options{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-  .toolbar{
-    position:sticky;top:88px;z-index:10;display:flex;justify-content:space-between;
-    align-items:center;gap:12px;flex-wrap:wrap;background:rgba(255,255,255,.94);
-    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-    padding:16px;border:1px solid #e8ebf3;border-radius:18px;margin-bottom:12px;
-    box-shadow:0 10px 28px rgba(16,24,40,.06);
-  }
-  .toolbar strong{font-family:var(--serif);font-size:17px;color:var(--ui-navy);letter-spacing:1px}
-  .paper-seg{min-width:110px}
-  .paper-seg button{padding:8px 10px}
   .preview-panel{scroll-margin-top:90px}
   .preview-scroll{padding:22px;overflow:auto;min-height:500px;border-radius:20px;background:#e2e7ef;border:1px solid #dce2ec}
   .placeholder{display:grid;place-items:center;background:white;min-height:470px;border-radius:15px;padding:25px;text-align:center}
@@ -331,13 +318,10 @@
     .eyebrow{font-size:9px;letter-spacing:2.5px}
     main{padding:0 12px 25px;margin-top:-43px}
     .controls{grid-template-columns:1fr}
-    .nav{padding:8px;gap:5px;top:6px}
-    .nav button{min-width:0;padding:7px 8px;gap:6px}
-    .nav small{display:none}
-    .nav span{font-size:12px}
-    .nav b{width:24px;height:24px;font-size:11px}
-    .toolbar{position:static;padding:14px}
-    .toolbar .actions{width:100%}.toolbar .btn{flex:1}
+    .nav{padding:8px;gap:8px;top:6px}
+    .nav-title{display:none}
+    .nav .actions{width:100%;margin-left:0}
+    .nav .btn{flex:1}
     .year-list{grid-template-columns:repeat(3,minmax(0,1fr))}
     .preview-scroll{padding:10px}
   }
@@ -360,8 +344,16 @@
   </header>
 
   <main>
-    <nav class="nav" aria-label="快速前往">
-      <button type="button" data-go="previewPanel"><b>↓</b><div><span>預覽下載</span><small>PDF 或 Excel</small></div></button>
+    <nav class="nav" aria-label="快捷操作">
+      <div class="nav-title"><b>↓</b><div><span>預覽下載</span><small>PDF 或 Excel</small></div></div>
+      <div class="actions">
+        <div class="seg paper-seg" id="paperMode" role="group" aria-label="紙張大小">
+          <button type="button" data-paper="A4" class="on">A4</button>
+          <button type="button" data-paper="A3">A3</button>
+        </div>
+        <button class="btn primary" id="pdfButton" disabled>下載 PDF</button>
+        <button class="btn gold" id="excelButton" disabled>匯出 Excel</button>
+      </div>
     </nav>
 
     <div class="workspace">
@@ -479,17 +471,6 @@
       </aside>
 
       <section class="preview-panel" id="previewPanel" aria-label="海報預覽">
-        <div class="toolbar">
-          <div><strong>海報預覽</strong></div>
-          <div class="actions">
-            <div class="seg paper-seg" id="paperMode" role="group" aria-label="紙張大小">
-              <button type="button" data-paper="A4" class="on">A4</button>
-              <button type="button" data-paper="A3">A3</button>
-            </div>
-            <button class="btn primary" id="pdfButton" disabled>下載 PDF</button>
-            <button class="btn gold" id="excelButton" disabled>匯出 Excel</button>
-          </div>
-        </div>
         <div class="preview-scroll" id="previewScroll">
           <div id="previewPages">
             <div class="placeholder">
@@ -652,13 +633,6 @@
         || on('showMulti') || on('showFeatures');
     }
 
-    function updateNav(){
-      const button = document.querySelector('.nav button');
-      if(!button)return;
-      button.classList.add('active');
-      button.setAttribute('aria-current','step');
-    }
-
     function sync(){
       $('fileInput').disabled = busy;
       $('readButton').disabled = busy || !lastFile;
@@ -680,7 +654,6 @@
       $('pdfButton').disabled = disabled;
       $('excelButton').disabled = disabled;
       $('diagnosticButton').disabled = busy;
-      updateNav();
       $('previewScroll').setAttribute('aria-busy',String(busy));
     }
 
@@ -1350,9 +1323,8 @@
         const PW = isA3 ? 1123 : 794;
         const PH = isA3 ? 1586 : 1122;
         const paperName = isA3 ? 'A3' : 'A4';
-        // iPad / iPhone：列印時以螢幕寬度排版，海報要跟著放大；高度留位給 iOS 頁首頁尾
-        const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
-          || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        // iPad 的列印版面寬度與螢幕寬度不同，自動放大會令內容被切，故固定使用紙張尺寸
+        const IOS = false;
 
         const css = Array.from(document.querySelectorAll('style'))
           .map(style => style.textContent).join('\n');
@@ -1853,17 +1825,6 @@
       });
       $('pdfButton').addEventListener('click',exportPDF);
       $('excelButton').addEventListener('click',exportExcel);
-
-      document.querySelector('.nav').addEventListener('click',event => {
-        const button = event.target.closest('button[data-go]');
-        if(!button || button.disabled)return;
-        const target = $(button.dataset.go);
-        const offset = document.querySelector('.nav').offsetHeight+25;
-        window.scrollTo({
-          top:Math.max(0,target.getBoundingClientRect().top+window.scrollY-offset),
-          behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'
-        });
-      });
 
       $('diagnosticButton').addEventListener('click',() => {
         if(!diagnostic)return;
