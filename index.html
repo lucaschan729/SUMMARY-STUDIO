@@ -1349,8 +1349,10 @@
         const isA3 = paper === 'A3';
         const PW = isA3 ? 1123 : 794;
         const PH = isA3 ? 1586 : 1122;
-        const K  = PW / 794;               // 版面放大倍數
         const paperName = isA3 ? 'A3' : 'A4';
+        // iPad / iPhone：列印時以螢幕寬度排版，海報要跟著放大；高度留位給 iOS 頁首頁尾
+        const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+          || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
         const css = Array.from(document.querySelectorAll('style'))
           .map(style => style.textContent).join('\n');
@@ -1360,10 +1362,12 @@
         const tipText = conv('按上面按鈕後，目的地選「另存為 PDF」，紙張選 '+paperName+'，邊距「無」，縮放「100%」，勾選「背景圖形」。iPad：在預覽縮圖上用兩指放大，再按分享，選「儲存到檔案」。');
 
         const fitScript = '(function(){'
-          + 'var P=1122,K='+K+';'
+          + 'var IOS='+IOS+',PW='+PW+',P=IOS?1066:1122;'
           + 'function fit(){'
-          +   'var sh=document.querySelector(".sheet"),wrap=document.querySelector(".wrap");'
-          +   'if(!sh||!wrap)return;'
+          +   'var sh=document.querySelector(".sheet"),wrap=document.querySelector(".wrap"),pp=document.querySelector(".paper");'
+          +   'if(!sh||!wrap||!pp)return;'
+          +   'var W=IOS?(document.documentElement.clientWidth||PW):PW,K=W/794;'
+          +   'pp.style.width=W+"px";pp.style.height=(P*K)+"px";'
           +   'wrap.style.transform="scale("+K+")";wrap.style.left="0px";'
           +   'sh.style.height="auto";sh.style.setProperty("--g","0px");'
           +   'var h=sh.offsetHeight;'
@@ -1373,6 +1377,8 @@
           +   'sh.style.setProperty("--g",lo+"px");sh.style.height=P+"px";'
           + '}'
           + 'window.fitPage=fit;'
+          + 'window.addEventListener("resize",fit);'
+          + 'window.addEventListener("beforeprint",fit);'
           + 'window.addEventListener("load",function(){'
           +   'fit();'
           +   'if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){fit();setTimeout(fit,300);});'
@@ -1381,14 +1387,14 @@
 
         win.document.open();
         win.document.write('<!DOCTYPE html><html lang="zh-HK"><head><meta charset="UTF-8">'
-          + '<meta name="viewport" content="width='+PW+'">'
+          + '<meta name="viewport" content="'+(IOS?'width=device-width,initial-scale=1':'width='+PW)+'">'
           + '<title>'+esc(title)+'</title>'
           + '<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">'
           + '<style>'+css+'</style>'
           + '<style>'
           + '@page{size:'+paperName+';margin:0}'
           + 'html,body{margin:0;padding:0;background:#e2e7ef}'
-          + '.bar{width:'+PW+'px;box-sizing:border-box;padding:14px 20px;background:#0e1a33;color:#fff;font:14px/1.7 -apple-system,sans-serif}'
+          + '.bar{width:'+(IOS?'100%':PW+'px')+';box-sizing:border-box;padding:14px 20px;background:#0e1a33;color:#fff;font:14px/1.7 -apple-system,sans-serif}'
           + '.bar button{font:inherit;font-weight:700;padding:10px 20px;border:0;border-radius:10px;background:#c9a24b;color:#0e1a33;margin-bottom:8px}'
           + '.paper{position:relative;width:'+PW+'px;height:'+PH+'px;overflow:hidden;background:#fff;margin:0 auto}'
           + '.wrap{position:absolute;top:0;left:0;width:794px;transform-origin:top left}'
@@ -1397,13 +1403,18 @@
           + '.wrap .section{margin-top:calc(16px + var(--g)*0.6)!important}'
           + '.wrap .benefit td:not(.multi){padding-top:4px!important;padding-bottom:4px!important}'
           + '.wrap .benefit th{padding-top:calc(10px + var(--g)*0.5)!important;padding-bottom:calc(10px + var(--g)*0.5)!important}'
+          /* 最後一行（例如 95 歲）與其他行保持相同高度 */
+          + '.wrap .benefit{height:auto!important}'
+          + '.wrap .benefit tbody tr{height:auto!important}'
+          + '.wrap .benefit tbody tr:last-child td:not(.multi){padding-top:4px!important;padding-bottom:4px!important;height:auto!important;line-height:1.25!important}'
           + '.wrap .feature-row{padding-top:calc(9px + var(--g))!important;padding-bottom:calc(9px + var(--g))!important}'
           + '.wrap .bcell{padding-top:calc(11px + var(--g)*0.6)!important;padding-bottom:calc(11px + var(--g)*0.6)!important}'
           + '.wrap .report-top{margin-bottom:calc(14px + var(--g)*0.6)!important}'
           + '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}'
           + '@media print{'
           +   '.bar{display:none!important}'
-          +   'html,body{width:'+PW+'px;height:'+PH+'px;overflow:hidden;background:#fff}'
+          +   '.paper{margin:0!important}'
+          +   'html,body{'+(IOS?'width:auto;height:auto':'width:'+PW+'px;height:'+PH+'px')+';overflow:hidden;background:#fff}'
           + '}'
           + '</style></head><body>'
           + '<div class="bar"><button type="button" onclick="window.fitPage&&window.fitPage();window.print()">'+esc(btnText)+'</button><div>'+esc(tipText)+'</div></div>'
