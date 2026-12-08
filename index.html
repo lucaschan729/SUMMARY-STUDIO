@@ -321,6 +321,10 @@
   .sheet.big .feature-row{font-size:16px;line-height:1.85;padding:15px 18px;gap:14px}
   .sheet.big .feature-index{font-size:22px;min-width:30px}
 
+  /* 匯出 PDF 用：去掉最小高度、收窄左右邊、刪底部小字 */
+  #exportHost .sheet.export{min-height:0;padding:36px 10px 22px}
+  #exportHost .sheet.export .footer{display:none}
+
   @media(max-width:1050px){
     .workspace{grid-template-columns:340px minmax(0,1fr);gap:17px}
     .card{padding:18px}.preview-scroll{padding:12px}
@@ -410,7 +414,7 @@
           <button class="btn small hidden" id="diagnosticButton" style="margin-top:10px">下載解析診斷</button>
           <details class="help">
             <summary>檔案處理及使用限制</summary>
-            <p>PDF 在瀏覽器內處理，本頁程式不會將 PDF 上傳至伺服器。解析及 Excel 匯出程式庫從 CDN 載入，需要網絡。本工具只支援指定計劃的可讀文字 PDF，解析結果仍須核對。</p>
+            <p>PDF 在瀏覽器內處理，本頁程式不會將 PDF 上傳至伺服器。解析、Excel 及 PDF 匯出程式庫從 CDN 載入，需要網絡。本工具只支援指定計劃的可讀文字 PDF，解析結果仍須核對。匯出的 PDF 為圖片，不能選取文字。</p>
           </details>
         </section>
 
@@ -541,7 +545,9 @@
       pdfUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
       workerUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',
       cmapUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/',
-      excelUrl:'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'
+      excelUrl:'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',
+      html2canvasUrl:'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
+      jspdfUrl:'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'
     });
 
     const DEFAULT_KEYS = '10,20,30,40,50,60,70';
@@ -1324,7 +1330,7 @@
       return true;
     }
 
-    /* ===== 匯出 PDF（新分頁只放海報；寬度 A4／A3，高度按內容剪裁；可全部一頁或特點分頁） ===== */
+    /* ===== 匯出 PDF：把海報畫成圖片，再組成 PDF（頁面闊度 A4／A3，高度按內容決定） ===== */
     async function exportPDF(){
       if(!canExport())return;
       if(previewDirty)renderPreview();
@@ -1333,16 +1339,14 @@
         return;
       }
       clearTimeout(previewTimer);
-      // 必須在點擊後立即開新分頁，否則會被瀏覽器當作彈出視窗擋住
-      const win = window.open('','_blank');
-      if(!win){
-        message('瀏覽器擋住了新分頁，請允許此網站的彈出視窗後再按一次。','error');
-        return;
-      }
+      setBusy(true);
+      progress(5);
       try{
-        win.document.write('<!DOCTYPE html><meta charset="UTF-8"><title>準備中</title>'
-          + '<p style="font:16px sans-serif;padding:24px">正在準備 PDF…</p>');
-        message('正在準備 PDF…');
+        message('正在載入 PDF 程式庫…');
+        await Promise.all([
+          loadLibrary('html2canvas',CONFIG.html2canvasUrl,() => !!window.html2canvas),
+          loadLibrary('jsPDF',CONFIG.jspdfUrl,() => !!(window.jspdf && window.jspdf.jsPDF))
+        ]);
         if(document.fonts){
           try{ await document.fonts.load('900 40px "Noto Serif TC"','愛伴航 2保障摘要0123456789'); }catch(e){}
           await document.fonts.ready;
@@ -1350,97 +1354,53 @@
         await nextFrame();
 
         const split = pages === 'split' && on('showFeatures');
-        const sheets = [];
-        if(split){
-          sheets.push(buildPage('main',true).outerHTML);
-          sheets.push(buildPage('features',true).outerHTML);
-        }else{
-          sheets.push(buildPage('all').outerHTML);
+        const parts = split ? [['main',true],['features',true]] : [['all',false]];
+        const PWmm = paper === 'A3' ? 297 : 210;
+        const W = 794;
+        let pdf = null;
+
+        for(let i=0;i<parts.length;i++){
+          message('正在生成第 '+(i+1)+'／'+parts.length+' 頁…');
+          progress(15+i/parts.length*70);
+          const page = buildPage(parts[i][0],parts[i][1]);
+          page.classList.add('export');
+          page.style.height = 'auto';
+          await nextFrame();
+          const H = page.offsetHeight;
+          // 控制畫布大小，避免 iPad 記憶體不足
+          const scale = Math.max(1,Math.min(3,Math.sqrt(12000000/(W*H))));
+          const canvas = await window.html2canvas(page,{
+            scale,backgroundColor:'#ffffff',useCORS:true,logging:false,
+            width:W,height:H,windowWidth:W,
+            onclone:doc => {
+              const host = doc.getElementById('exportHost');
+              if(host)host.style.left = '0px';
+            }
+          });
+          const hmm = PWmm*H/W;
+          const orient = PWmm > hmm ? 'l' : 'p';
+          const img = canvas.toDataURL('image/png');
+          if(!pdf){
+            pdf = new window.jspdf.jsPDF({orientation:orient,unit:'mm',format:[PWmm,hmm],compress:true});
+          }else{
+            pdf.addPage([PWmm,hmm],orient);
+          }
+          pdf.addImage(img,'PNG',0,0,PWmm,hmm,undefined,'FAST');
+          canvas.width = canvas.height = 0;
+          await yieldTask();
         }
 
-        // 紙張寬度：A4 = 794 px，A3 = 1123 px（96dpi）；高度按內容自動決定
-        const isA3 = paper === 'A3';
-        const PW = isA3 ? 1123 : 794;
-        const paperName = isA3 ? 'A3' : 'A4';
-
-        const css = Array.from(document.querySelectorAll('style'))
-          .map(style => style.textContent).join('\n');
-        const title = safeFilename()+'_'+conv('保障摘要')+'_'+paperName+(split?'_2'+conv('頁'):'');
-        const btnText = conv('列印／儲存為 PDF（'+paperName+' 闊度'+(split?'，2 頁':'')+'）');
-        const tipText = conv('按上面按鈕後，目的地選「另存為 PDF」，邊距選「無」，縮放「100%」，勾選「背景圖形」，並取消勾選「頁首及頁尾」。紙張大小請保持預設，每頁高度會按內容自動調整。');
-
-        const fitScript = '(function(){'
-          + 'var PW='+PW+';'
-          + 'function fit(){'
-          +   'var ps=document.querySelectorAll(".paper"),K=PW/794,rules="";'
-          +   'ps.forEach(function(pp,i){'
-          +     'var sh=pp.querySelector(".sheet"),wrap=pp.querySelector(".wrap");'
-          +     'sh.style.height="auto";'
-          +     'wrap.style.transform="scale("+K+")";'
-          +     'var H=Math.ceil(sh.offsetHeight*K);'
-          +     'pp.style.width=PW+"px";pp.style.height=H+"px";pp.style.page="p"+i;'
-          +     'rules+="@page p"+i+"{size:"+PW+"px "+H+"px;margin:0}";'
-          +   '});'
-          +   'var st=document.getElementById("pg");'
-          +   'if(!st){st=document.createElement("style");st.id="pg";document.head.appendChild(st);}'
-          +   'st.textContent=rules;'
-          + '}'
-          + 'window.fitPage=fit;'
-          + 'window.addEventListener("resize",fit);'
-          + 'window.addEventListener("beforeprint",fit);'
-          + 'window.addEventListener("load",function(){'
-          +   'fit();'
-          +   'if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){fit();setTimeout(fit,300);});'
-          + '});'
-          + '})();';
-
-        const papers = sheets.map(h =>
-          '<div class="paper"><div class="wrap">'+h+'</div></div>').join('');
-
-        win.document.open();
-        win.document.write('<!DOCTYPE html><html lang="zh-HK"><head><meta charset="UTF-8">'
-          + '<meta name="viewport" content="width='+PW+'">'
-          + '<title>'+esc(title)+'</title>'
-          + '<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">'
-          + '<style>'+css+'</style>'
-          + '<style>'
-          + '@page{margin:0}'
-          + 'html,body{margin:0;padding:0;background:#e2e7ef}'
-          + '.bar{width:'+PW+'px;box-sizing:border-box;padding:14px 20px;background:#0e1a33;color:#fff;font:14px/1.7 -apple-system,sans-serif}'
-          + '.bar button{font:inherit;font-weight:700;padding:10px 20px;border:0;border-radius:10px;background:#c9a24b;color:#0e1a33;margin-bottom:8px}'
-          + '.paper{position:relative;width:'+PW+'px;overflow:hidden;background:#fff;margin:0 auto 16px}'
-          + '.wrap{position:absolute;top:0;left:0;width:794px;transform-origin:top left}'
-          /* 兩邊空白收窄：左右內邊距 38px → 10px */
-          + '.wrap .sheet{transform:none!important;margin:0!important;box-shadow:none!important;min-height:0!important;padding-left:10px!important;padding-right:10px!important}'
-          /* 年度表行距（一般模式固定；放大模式保留較闊行距） */
-          + '.wrap .sheet:not(.big) .benefit td:not(.multi){padding-top:4px!important;padding-bottom:4px!important}'
-          + '.wrap .benefit,.wrap .benefit tbody tr{height:auto!important}'
-          + '.wrap .sheet:not(.big) .benefit tbody tr:last-child td:not(.multi){padding-top:4px!important;padding-bottom:4px!important;height:auto!important;line-height:1.25!important}'
-          /* 刪除海報底部小字；各部分不可在頁中斷開 */
-          + '.wrap .footer{display:none!important}'
-          + '.wrap .sheet{padding-bottom:22px!important}'
-          + '.wrap .section,.wrap .feature-row,.wrap .basic-grid,.wrap .benefit tr,.wrap .hero{break-inside:avoid;page-break-inside:avoid}'
-          + '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}'
-          + '@media print{'
-          +   '.bar{display:none!important}'
-          +   'html,body{width:'+PW+'px;background:#fff}'
-          +   '.paper{margin:0!important;break-after:page;page-break-after:always}'
-          +   '.paper:last-of-type{break-after:auto;page-break-after:auto}'
-          + '}'
-          + '</style></head><body>'
-          + '<div class="bar"><button type="button" onclick="window.fitPage&&window.fitPage();window.print()">'+esc(btnText)+'</button><div>'+esc(tipText)+'</div></div>'
-          + papers
-          + '<script>'+fitScript+'<\/script>'
-          + '</body></html>');
-        win.document.close();
-        message('已開啟 '+paperName+' 海報分頁（'+(split?'2 頁':'1 頁')+'），請在新分頁按「列印／儲存為 PDF」。','success');
+        progress(92);
+        const name = safeFilename()+'_'+conv('保障摘要')+'_'+paper+(split?'_2'+conv('頁'):'')+'.pdf';
+        download(pdf.output('blob'),name);
+        message('PDF 已生成（'+(split?'2 頁':'1 頁')+'），已發出下載請求。','success');
       }catch(error){
-        try{ win.close(); }catch(e){}
         message('匯出失敗：'+errorText(error),'error');
         console.error(error);
       }finally{
         $('exportHost').replaceChildren();
         progress(null);
+        setBusy(false);
       }
     }
 
