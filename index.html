@@ -292,10 +292,10 @@
   .section-head small{font-size:9px;color:#c9d6e8;font-weight:400;text-align:right}
   .benefit{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px}
   .benefit th{background:#1d3d6e;color:white;padding:10px 7px;font-size:10px;font-weight:800;border-bottom:1px solid #0b1f3a;letter-spacing:.5px}
-  .benefit td{padding:9px 7px;text-align:center;border-bottom:1px solid #d5ddeb}
+  .benefit td{padding:4px 7px;line-height:1.25;text-align:center;border-bottom:1px solid #d5ddeb}
   .benefit tr:last-child td{border-bottom:0}
   .benefit .age{background:#e3eaf6;color:var(--navy);font-weight:900;font-size:15px;border-right:2px solid var(--gold)}
-  .age small{display:block;font-size:9px;color:#5d6e86;margin-top:3px;font-weight:600}
+  .age small{display:block;font-size:9px;color:#5d6e86;margin-top:1px;font-weight:600;line-height:1.2}
   .benefit .money{color:var(--navy);font-weight:800}
   .benefit .nong{color:#5d6e86;font-weight:600}
   .benefit tbody tr:nth-child(even) td:not(.age):not(.multi){background:#f4f7fc}
@@ -1393,9 +1393,9 @@
           + '.paper{position:relative;width:'+PW+'px;height:'+PH+'px;overflow:hidden;background:#fff;margin:0 auto}'
           + '.wrap{position:absolute;top:0;left:0;width:794px;transform-origin:top left}'
           + '.wrap .sheet{--g:0px;transform:none!important;margin:0!important;box-shadow:none!important;min-height:0!important}'
-          /* 可伸展的垂直間距：--g 由腳本自動計算 */
+          /* 可伸展的垂直間距：--g 由腳本自動計算；年度表每行固定收窄，不隨 --g 拉闊 */
           + '.wrap .section{margin-top:calc(16px + var(--g)*0.6)!important}'
-          + '.wrap .benefit td{padding-top:calc(9px + var(--g))!important;padding-bottom:calc(9px + var(--g))!important}'
+          + '.wrap .benefit td:not(.multi){padding-top:4px!important;padding-bottom:4px!important}'
           + '.wrap .benefit th{padding-top:calc(10px + var(--g)*0.5)!important;padding-bottom:calc(10px + var(--g)*0.5)!important}'
           + '.wrap .feature-row{padding-top:calc(9px + var(--g))!important;padding-bottom:calc(9px + var(--g))!important}'
           + '.wrap .bcell{padding-top:calc(11px + var(--g)*0.6)!important;padding-bottom:calc(11px + var(--g)*0.6)!important}'
@@ -1591,7 +1591,7 @@
             put(r,FIRST,FIRST+aw-1,
               showYear ? row.age+' 歲\n第 '+row.year+' 年' : row.age+' 歲',{
               fill:lastRow?COLOR.last:COLOR.age,color:COLOR.navy,bold:true,size:11.5,wrap:true,
-              height:showYear?34:26,
+              height:showYear?28:22,
               border:{...border,right:side('medium',COLOR.gold)}
             });
             cols.forEach((column,k) => {
