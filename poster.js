@@ -135,9 +135,18 @@
   }
 
   /* ---------- 版面繪字 ---------- */
-  async function makeCtx(doc, fonts, fakePage) {
+  async function embedDocFont(doc, font, subset) {
+    try { return await doc.embedFont(font, { subset: !!subset }); }
+    catch (e) { return await doc.embedFont(font, { subset: false }); }
+  }
+  async function makeCtx(doc, fonts, fakePage, subset) {
     var page = fakePage || doc.addPage([PW, PH]);
-    var F = { sans: await doc.embedFont(fonts.regular, { subset: false }), bold: await doc.embedFont(fonts.bold, { subset: false }), serif: await doc.embedFont(fonts.serif, { subset: false }) };
+    var sub = !!subset;
+    var F = {
+      sans: await embedDocFont(doc, fonts.regular, sub),
+      bold: await embedDocFont(doc, fonts.bold, sub),
+      serif: await embedDocFont(doc, fonts.serif, sub)
+    };
     F.sans._key = 'sans'; F.bold._key = 'bold'; F.serif._key = 'serif';
     function col(v) { v = v || C.ink; return (window.PDFLib && v.length === 3) ? window.PDFLib.rgb(v[0], v[1], v[2]) : v; }
     function tw(text, font, size) { try { return font.widthOfTextAtSize(text, size); } catch (e) { return text.length * size; } }
@@ -231,86 +240,81 @@
     var Lib = fonts.PDFLib;
     var doc = await Lib.PDFDocument.create();
     doc.registerFontkit(fonts.fontkit);
-    var c = await makeCtx(doc, fonts, fakePage);
+    var c = await makeCtx(doc, fonts, fakePage, !fakePage);
     var d = collect(ctx);
     var cur = d.cur || '';
-    var y = 24;
+    var y = 26;
 
-    /* ---- Header ---- */
-    c.rect(0, 0, PW, 5, { color: C.navy });
-    c.rect(0, 5, PW, 2.2, { color: C.gold });
-    c.text('POLICY SUMMARY', M, 20, { size: 7.5, color: C.goldD });
-    c.text(d.title, M, 33, { font: 'serif', size: 28, color: C.navy, maxW: CW * 0.5 });
+    /* ---- 標題 ---- */
+    c.rect(0, 0, PW, 126, { color: C.navy });
+    c.rect(0, 126, PW, 3, { color: C.gold });
+    c.text('POLICY SUMMARY', M, 30, { size: 7.5, color: C.gold });
+    c.text(d.title, M, 46, { font: 'serif', size: 27, color: C.white, maxW: CW * 0.62 });
     if (d.product && d.product !== d.title) {
-      c.text(d.product, PW - M, 34, { size: 10.5, color: C.blue, align: 'right', maxW: CW * 0.48 });
+      c.text(d.product, PW - M, 54, { size: 11, color: C.gold, align: 'right', maxW: CW * 0.4 });
     }
     var sub = [d.payMode, d.ageText ? '投保年齡 ' + d.ageText + ' 歲' : '', cur ? '保單貨幣 ' + cur : ''].filter(Boolean).join('　·　');
-    if (sub) c.text(sub, PW - M, 48, { size: 7.5, color: C.muted, align: 'right' });
-    c.line(M, 66, PW - M, { w: 1.2, color: C.gold });
-    y = 80;
+    if (sub) c.text(sub, PW - M, 86, { size: 8, color: [0.78, 0.82, 0.9], align: 'right', maxW: CW * 0.6 });
 
-    /* ---- 一、繳費方案 ---- */
-    y = sectionHead(c, 1, '繳費方案', y);
-    var cols = 3, gap = 10, cw = (CW - gap * (cols - 1)) / cols, ch = 58;
+    /* ---- 繳費摘要 ---- */
+    y = 152;
+    var cols = 3, gap = 10, cw = (CW - gap * (cols - 1)) / cols, ch = 66;
     var prem = [
-      { l: '每年保費', v: fmt(d.annual) + ' ' + cur, s: d.term > 1 ? '約 ' + fmt(d.annual * d.fx) + ' 人民幣' : '一次過繳付' },
+      { l: '每年保費', v: fmt(d.annual) + ' ' + cur, s: d.term > 1 ? '繳費年期 ' + d.term + ' 年' : '一次過繳付' },
       { l: '繳費年期', v: d.term > 1 ? d.term + ' 年' : '整付', s: d.term > 1 ? '期滿無需再繳' : '一次繳清' },
       { l: '總繳保費', v: fmt(d.total) + ' ' + cur, s: '約 ' + fmt(d.total * d.fx) + ' 人民幣' }
     ];
     prem.forEach(function (it, i) {
       var x = M + i * (cw + gap);
-      c.rect(x, y, cw, ch, { color: C.soft, border: C.line, borderWidth: 0.5 });
-      c.rect(x, y, 2.4, ch, { color: C.gold });
-      c.text(it.l, x + 12, y + 9, { size: 8, color: C.muted });
-      c.text(it.v, x + 12, y + 22, { font: 'bold', size: 15, color: C.navy, maxW: cw - 20, shrinkToFit: true, minSize: 9 });
-      c.text(it.s, x + 12, y + 43, { size: 7.2, color: C.muted });
+      c.rect(x, y, cw, ch, { color: C.soft, border: C.line, borderWidth: 0.6 });
+      c.rect(x, y, 2.6, ch, { color: i === 2 ? C.gold : C.navy });
+      c.text(it.l, x + 13, y + 10, { size: 8, color: C.muted });
+      c.text(it.v, x + 13, y + 25, { font: 'bold', size: 16, color: C.navy, maxW: cw - 24, shrinkToFit: true, minSize: 10 });
+      c.text(it.s, x + 13, y + 50, { size: 7.6, color: C.muted, maxW: cw - 24 });
     });
-    y += ch + 16;
+    y += ch + 18;
 
-    /* ---- 二、不提取方案 ---- */
-    y = sectionHead(c, 2, cur ? '不提取方案（帳戶價值）' : '不提取方案（退保發還金額總額）', y);
-
-    // 先計算後面段塊高度，決定此表行高
-    var sec3H = d.hasW ? 128 : 46;
-    var sec4H = 118;
-    var footerH = 50;
-    var avail = PH - footerH - (y + 22) - 14 - (22 + sec3H) - 14 - (22 + sec4H) - 6;
+    /* ---- 一、帳戶價值 ---- */
+    y = sectionHead(c, 1, cur ? '帳戶價值（' + cur + '）' : '退保發還金額總額（' + cur + '）', y);
+    var sec3H = d.hasW ? 132 : 40;
+    var sec4H = 150;
+    var footH = 18;
+    var avail = PH - footH - (y + 22) - 16 - (22 + sec3H) - 16 - (22 + sec4H) - 4;
     var nRows = d.picks.length;
     var rowH = Math.max(15, Math.min(24, Math.floor(avail / Math.max(1, nRows))));
 
-    // 表頭
     c.rect(M, y, CW, 22, { color: C.navy });
     c.text('保單年度', M + 10, y + 6.5, { font: 'bold', size: 8.2, color: C.white });
     c.text('年齡', M + 96, y + 6.5, { font: 'bold', size: 8.2, color: C.white });
-    var colA = M + CW * 0.44, colB = PW - M - 10;
-    c.text(cur ? '帳戶價值（' + cur + '）' : '退保發還總額（' + cur + '）', colA + 62, y + 6.5, { font: 'bold', size: 8.2, color: C.white });
+    var colA = M + CW * 0.42, colB = PW - M - 10;
+    c.text(cur ? '帳戶價值（' + cur + '）' : '退保發還總額（' + cur + '）', colA + 58, y + 6.5, { font: 'bold', size: 8.2, color: C.white });
     c.text('折合人民幣', colB, y + 6.5, { font: 'bold', size: 8.2, color: C.white, align: 'right' });
     y += 22;
     if (!nRows) {
-      c.rect(M, y, CW, 26, { color: C.white, border: C.line, borderWidth: 0.5 });
-      c.text('未有可顯示的年度，請在左側選擇年度。', M + 10, y + 8, { size: 8.5, color: C.muted });
-      y += 26;
+      c.rect(M, y, CW, 30, { color: C.white, border: C.line, borderWidth: 0.6 });
+      c.text('請在左側選擇至少一個年度，海報才會顯示帳戶價值。', M + 12, y + 11, { size: 9, color: C.muted });
+      y += 30;
     }
-    var fs = Math.max(7.6, Math.min(10, rowH * 0.48));
+    var fs = Math.max(8, Math.min(10.5, rowH * 0.46));
     d.picks.forEach(function (r, idx) {
       var bg = idx % 2 ? C.soft : C.white;
       c.rect(M, y, CW, rowH, { color: bg });
-      var ty = y + (rowH - fs) / 2 - 0.6;
+      var ty = y + (rowH - fs) / 2 - 0.5;
       c.text('第 ' + r.year + ' 年', M + 10, ty, { font: 'bold', size: fs, color: C.navy });
       c.text((num(r.age) || '—') + ' 歲', M + 96, ty, { size: fs - 0.6, color: C.muted });
-      c.text(fmt(r.cash) || '—', colA + 62, ty, { font: 'bold', size: fs, color: C.blue });
+      c.text(fmt(r.cash) || '—', colA + 58, ty, { font: 'bold', size: fs, color: C.blue });
       c.text(fmt(num(r.cash) * d.fx), colB, ty, { size: fs, color: C.ink, align: 'right' });
       c.line(M, y + rowH, PW - M, { w: 0.35, color: C.line });
       y += rowH;
     });
-    y += 16;
+    y += 18;
 
-    /* ---- 三、提取方案 ---- */
-    y = sectionHead(c, 3, '提取方案', y);
+    /* ---- 二、提取方案 ---- */
+    y = sectionHead(c, 2, '提取方案', y);
     if (!d.hasW) {
-      c.rect(M, y, CW, 38, { color: C.soft, border: C.line, borderWidth: 0.5 });
-      c.text('此計劃書未載有現金提取示例，或未能自動讀取。', M + 12, y + 14, { size: 8.5, color: C.muted });
-      y += 38 + 14;
+      c.rect(M, y, CW, 34, { color: C.soft, border: C.line, borderWidth: 0.6 });
+      c.text('此計劃書未載有現金提取示例，或未能自動讀取。', M + 14, y + 13, { size: 9, color: C.muted });
+      y += 34 + 14;
     } else {
       var wgap = 10, wcols = 3, wcw = (CW - wgap * (wcols - 1)) / wcols;
       var stage = [
@@ -332,61 +336,51 @@
       ];
       stage.forEach(function (st, i) {
         var x = M + i * (wcw + wgap);
-        c.rect(x, y, wcw, 112, { color: i === 0 ? C.soft : C.white, border: C.line, borderWidth: 0.7 });
-        c.rect(x, y, wcw, 3, { color: i === 0 ? C.navy : C.gold });
+        c.rect(x, y, wcw, 112, { color: i === 0 ? C.soft : C.white, border: C.line, borderWidth: 0.8 });
+        c.rect(x, y, wcw, 3.4, { color: i === 0 ? C.navy : C.gold });
         c.text(st.t, x + 11, y + 12, { font: 'bold', size: 10.5, color: C.navy });
         if (st.big) {
-          c.text('· ' + st.lines[0], x + 11, y + 28, { size: 7.6, color: C.ink, maxW: wcw - 20, shrinkToFit: true, minSize: 6.5 });
-          c.text(st.lines[1], x + 11, y + 40, { font: 'bold', size: 13.5, color: st.gold ? C.goldD : C.blue, maxW: wcw - 22, shrinkToFit: true, minSize: 8 });
-          c.text('· ' + st.lines[2], x + 11, y + 63, { size: 7.6, color: C.ink, maxW: wcw - 20, shrinkToFit: true, minSize: 6.5 });
+          c.text('· ' + st.lines[0], x + 11, y + 29, { size: 7.6, color: C.ink, maxW: wcw - 20, shrinkToFit: true, minSize: 6.5 });
+          c.text(st.lines[1], x + 11, y + 44, { font: 'bold', size: 14, color: st.gold ? C.goldD : C.blue, maxW: wcw - 22, shrinkToFit: true, minSize: 8 });
+          c.text('· ' + st.lines[2], x + 11, y + 68, { size: 7.6, color: C.ink, maxW: wcw - 20, shrinkToFit: true, minSize: 6.5 });
         } else {
           st.lines.forEach(function (ln, k) {
-            c.text('· ' + ln, x + 11, y + 29 + k * 17.5, { size: 7.6, color: C.ink, maxW: wcw - 20, shrinkToFit: true, minSize: 6.5 });
+            c.text('· ' + ln, x + 11, y + 30 + k * 18, { size: 7.6, color: C.ink, maxW: wcw - 20, shrinkToFit: true, minSize: 6.5 });
           });
         }
-        c.text(st.note, x + 11, y + 92, { size: 8.4, color: C.goldD, font: 'bold' });
+        c.text(st.note, x + 11, y + 94, { size: 8.6, color: C.goldD, font: 'bold' });
       });
-      y += 112 + 16;
+      y += 112 + 18;
     }
 
-    /* ---- 四、預期總收益 ---- */
-    y = sectionHead(c, 4, '預期總收益', y);
+    /* ---- 三、預期總收益 ---- */
+    y = sectionHead(c, 3, '預期總收益', y);
     var cash = d.hasW ? d.wBalance : num(d.picks.length ? d.picks[d.picks.length - 1].cash : 0);
     var ageShow = d.age || d.wEndAge || (d.picks.length ? num(d.picks[d.picks.length - 1].age) : 0);
     var net = d.hasW ? d.wNet : num(cash) - d.total;
     var totalOut = d.hasW ? d.wTotalOut : 0;
 
-    c.rect(M, y, CW, 104, { color: C.soft, border: C.line, borderWidth: 0.8 });
-    c.rect(M, y, 4, 104, { color: C.gold });
+    c.rect(M, y, CW, 108, { color: C.soft, border: C.line, borderWidth: 1 });
+    c.rect(M, y, 4.5, 108, { color: C.gold });
+    var lx = M + 20, rw = 172, rx = PW - M - rw - 14;
+    c.text(ageShow + ' 歲預期淨收益（' + cur + '）', lx, y + 12, { size: 9, color: C.muted });
+    c.text(wan(net) + (String(wan(net)).indexOf('萬') < 0 && String(wan(net)).indexOf('億') < 0 ? ' ' + cur : ''), lx, y + 30, { font: 'serif', size: 27, color: C.navy, maxW: rx - lx - 10, shrinkToFit: true, minSize: 13 });
+    c.text('約 ' + wan(net * d.fx) + '人民幣', lx, y + 68, { font: 'bold', size: 14, color: C.goldD, maxW: rx - lx - 10, shrinkToFit: true, minSize: 9 });
+    c.text('已扣除總保費 ' + fmt(d.total) + ' ' + cur + '（' + fmt(d.annual) + ' × ' + (d.term > 1 ? d.term + ' 年' : '1 次') + '）', lx, y + 92, { size: 7.6, color: C.muted, maxW: rx - lx - 10, shrinkToFit: true, minSize: 5.5 });
 
-    var lx = M + 18, rw = 176, rx = PW - M - rw - 10;
-    c.text(ageShow + ' 歲預期淨收益（' + cur + '）', lx, y + 11, { size: 8.6, color: C.muted });
-    c.text(wan(net) + (String(wan(net)).indexOf('萬') < 0 && String(wan(net)).indexOf('億') < 0 ? ' ' + cur : ''), lx, y + 24, { font: 'serif', size: 25, color: C.navy, maxW: rx - lx - 8, shrinkToFit: true, minSize: 12 });
-    c.text('≈ ' + wan(net * d.fx) + '人民幣', lx, y + 57, { font: 'bold', size: 13, color: C.goldD, maxW: rx - lx - 8, shrinkToFit: true, minSize: 8 });
-    c.text('已扣除總保費 ' + fmt(d.total) + ' ' + cur + '（' + fmt(d.annual) + ' × ' + (d.term > 1 ? d.term + ' 年' : '1 次') + '）', lx, y + 82, { size: 7.3, color: C.muted, maxW: rx - lx - 8, shrinkToFit: true, minSize: 5.5 });
-
-    // 右側小卡
-    c.rect(rx, y + 8, rw, 88, { color: C.white, border: C.line, borderWidth: 0.5 });
+    c.rect(rx, y + 8, rw, 92, { color: C.white, border: C.line, borderWidth: 0.8 });
     var rows4 = [
       [ageShow + ' 歲結餘', fmt(cash)],
       ['累計提取', '+' + fmt(totalOut)],
       ['減：總保費', '−' + fmt(d.total)]
     ];
     rows4.forEach(function (r, i) {
-      c.text(r[0], rx + 10, y + 17 + i * 20, { size: 7.8, color: C.muted });
-      c.text(r[1] + ' ' + cur, rx + rw - 10, y + 17 + i * 20, { size: 8.6, color: C.ink, font: 'bold', align: 'right', maxW: 96, shrinkToFit: true, minSize: 6 });
+      c.text(r[0], rx + 12, y + 18 + i * 22, { size: 8.2, color: C.muted });
+      c.text(r[1] + ' ' + cur, rx + rw - 12, y + 18 + i * 22, { size: 9.4, color: C.ink, font: 'bold', align: 'right', maxW: 104, shrinkToFit: true, minSize: 6 });
     });
-    c.line(rx + 10, y + 78, rx + rw - 10, { w: 0.6, color: C.gold });
-    c.text('淨收益合計', rx + 10, y + 84, { size: 8, color: C.navy, font: 'bold' });
-    c.text(fmt(net) + ' ' + cur, rx + rw - 10, y + 84, { size: 9.2, color: C.goldD, font: 'bold', align: 'right', maxW: 98, shrinkToFit: true, minSize: 6.5 });
-
-    /* ---- Footer ---- */
-    var fy = PH - 46;
-    c.line(M, fy, PW - M, { w: 1, color: C.gold });
-    var disc = '※ 本表格只供資料整理及展示，自動解析結果、非保證金額及固定方案特點須核對原文件，一切以正式計劃書及保單條款為準。';
-    var lines = c.wrap(disc, c.F.sans, 6.4, CW);
-    lines.forEach(function (ln, i) { c.text(ln, M, fy + 5 + i * 8.2, { size: 6.4, color: C.muted }); });
-    if (d.fx) c.text('註：人民幣折算按 1 ' + cur + ' ≈ ' + d.fx + ' 人民幣計，僅供參考。', M, fy + 5 + lines.length * 8.2, { size: 6.2, color: C.muted });
+    c.line(rx + 12, y + 88, rx + rw - 12, { w: 0.8, color: C.gold });
+    c.text('淨收益合計', rx + 12, y + 93, { size: 9, color: C.navy, font: 'bold' });
+    c.text(fmt(net) + ' ' + cur, rx + rw - 12, y + 93, { size: 10.6, color: C.goldD, font: 'bold', align: 'right', maxW: 106, shrinkToFit: true, minSize: 7 });
 
     return doc;
   }

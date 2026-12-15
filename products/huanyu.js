@@ -261,6 +261,7 @@
     name: '環宇盈活',
     title: '環宇盈活',
     tag: '儲蓄保險計劃',
+    poster: true,
     themeClass: 't-huanyu',
     detect: t => /[環环]宇盈活|[財财]富盈活|[環环]宇/.test(t),
     keyYears: '5,10,11,20,30,40,50,60,70,80,93',

@@ -8,6 +8,7 @@
     name: '愛伴航 2',
     title: '愛伴航 2',
     tag: '危疾保障方案',
+    poster: true,
     detect: t => t.includes('愛伴航') && t.includes('計劃2'),
     keyYears: '10,20,30,40,50,60,70',
     hero: {

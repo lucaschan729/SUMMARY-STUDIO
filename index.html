@@ -413,7 +413,7 @@
         <div class="seg paper-seg" id="pageMode" role="group" aria-label="頁數">
           <button type="button" data-pages="one" class="on">全部一頁</button>
           <button type="button" data-pages="split">特點分頁</button>
-          <button type="button" data-pages="poster">設計海報</button>
+          
         </div>
         <button class="btn primary" id="pdfButton" disabled>下載 PDF</button>
         <button class="btn gold" id="excelButton" disabled>匯出 Excel</button>
@@ -1082,6 +1082,7 @@
 
     function populateProducts(){
       $('productSelect').innerHTML = '<option value="auto">自動識別</option>'
+        + '<option value="summary">生增儲蓄產品摘要</option>'
         + PRODUCTS.map(p => '<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');
     }
 
@@ -1117,13 +1118,20 @@
           throw new Error('PDF 沒有足夠可讀文字，掃描 PDF 須先進行 OCR。');
         }
         const choice = $('productSelect').value;
-        const chosen = choice==='auto'
+        const chosen = choice==='auto' || choice==='summary'
           ? PRODUCTS.find(p => p.detect(full))
           : PRODUCTS.find(p => p.id===choice);
         if(!chosen){
           throw new Error('未能識別產品。目前支援：'+PRODUCTS.map(p => p.name).join('、')+'。');
         }
         product = chosen;
+        const wantPoster = choice==='summary' || (chosen.poster && choice!=='auto');
+        if(wantPoster){
+          pages = 'poster';
+          document.querySelectorAll('#pageMode button').forEach(b =>
+            b.classList.toggle('on', b.dataset.pages === 'poster'));
+          if(window.PosterStudio) PosterStudio.syncState();
+        }
         diagnostic += '產品：'+product.name+'\n';
         const rows = await extractRows(pdfPages);
         const meta = product.meta(pdfPages,rows);
