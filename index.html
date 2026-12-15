@@ -321,8 +321,8 @@
   .feature-row{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;font-size:11px;line-height:1.7;border-bottom:2px solid white;background:#eef2f9;border-left:3px solid var(--gold)}
   .feature-row:nth-child(even){background:#e4eaf5}
   .feature-row:last-child{border-bottom:0}
-  .feature-index{flex:none;font-family:var(--serif);font-weight:900;font-size:16px;line-height:1.3;color:var(--gold-dark);min-width:22px}
-  .feature-text{font-weight:600;color:#1c2b40}
+  .feature-index{flex:none;font-family:var(--serif);font-weight:900;font-size:inherit;line-height:1.7;color:var(--gold-dark);min-width:1.6em}
+  .feature-text{font-weight:600;color:#1c2b40;font-size:inherit;line-height:inherit}
   .footer{margin-top:24px;padding-top:9px;border-top:2px solid var(--gold);display:flex;justify-content:space-between;gap:12px;color:#44566f;font-family:var(--serif);font-size:10px;letter-spacing:2px;font-weight:900}
   #exportHost{position:absolute;left:-12000px;top:0;width:794px;pointer-events:none}
   #exportHost .sheet{transform:none!important;margin:0!important}
@@ -343,7 +343,7 @@
   .sheet.big .multi .times{font-size:16px}
   .sheet.big .multi .limit{font-size:13px}
   .sheet.big .feature-row{font-size:16px;line-height:1.85;padding:15px 18px;gap:14px}
-  .sheet.big .feature-index{font-size:22px;min-width:30px}
+  .sheet.big .feature-index{font-size:inherit;line-height:1.85;min-width:1.6em}
 
   #exportHost .sheet.export{min-height:0;padding:36px 10px 22px}
   #exportHost .sheet.export .footer{display:none}
@@ -376,7 +376,16 @@
   @media(prefers-reduced-motion:reduce){
     *,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
   }
-  </style>
+  
+  /* ===== 設計海報 ===== */
+  .seg.paper-seg.disabled{opacity:.45;pointer-events:none}
+  .poster-preview{width:100%;background:#fff;border-radius:6px;overflow:hidden;box-shadow:0 8px 26px rgba(11,31,58,.16)}
+  .poster-preview canvas{display:block}
+  .adv-poster{margin-top:12px;padding:12px;border:1px solid var(--line,#d5dbe8);border-radius:10px;background:rgba(244,246,250,.7)}
+  .adv-poster .field-label{display:block;font-size:12px;color:#5d6e86;margin:8px 0 4px}
+  .adv-poster .text-input{width:100%;box-sizing:border-box}
+  .adv-poster-note{margin:10px 0 0;font-size:11.5px;line-height:1.6;color:#5d6e86}
+</style>
   </head>
   <body>
   <header class="app-header">
@@ -404,6 +413,7 @@
         <div class="seg paper-seg" id="pageMode" role="group" aria-label="頁數">
           <button type="button" data-pages="one" class="on">全部一頁</button>
           <button type="button" data-pages="split">特點分頁</button>
+          <button type="button" data-pages="poster">設計海報</button>
         </div>
         <button class="btn primary" id="pdfButton" disabled>下載 PDF</button>
         <button class="btn gold" id="excelButton" disabled>匯出 Excel</button>
@@ -487,6 +497,14 @@
             <h2>海報內容<small>POSTER SETTINGS</small></h2>
           </div>
           <div class="options" id="secOptions"></div>
+          <div class="adv-poster" id="posterOpts" hidden>
+            <div class="group-title">設計海報選項</div>
+            <label class="field-label" for="posterAge">目前歲數（顯示於預期總收益）</label>
+            <input class="text-input" id="posterAge" type="number" min="0" max="120" step="1" placeholder="自動" aria-label="目前歲數">
+            <label class="field-label" for="posterFx">人民幣折算（1 保單貨幣 ≈ ? 人民幣）</label>
+            <input class="text-input" id="posterFx" type="number" min="0.1" step="0.01" value="6.7" aria-label="人民幣折算率">
+            <p class="adv-poster-note">設計海報直接以計劃書數字繪製向量 A4 PDF，文字可選取搜尋。</p>
+          </div>
           <details class="adv">
             <summary>進階：自訂欄位及標題（可略過）</summary>
             <div id="advGroups"></div>
@@ -669,10 +687,12 @@
         group.classList.toggle('inactive',inactive);
         group.querySelectorAll('input').forEach(input => input.disabled = busy || inactive);
       });
-      const disabled = busy || !ready || !state.rows.length || !hasContent()
-        || (wantsTables() && !state.selected.size) || !previewValid;
+      const posterMode = pages === 'poster';
+      const disabled = busy || !ready || !state.rows.length
+        || (posterMode ? (!state.selected.size || !previewValid)
+            : (!hasContent() || (wantsTables() && !state.selected.size) || !previewValid));
       $('pdfButton').disabled = disabled;
-      $('excelButton').disabled = disabled;
+      $('excelButton').disabled = disabled || posterMode;
       $('diagnosticButton').disabled = busy;
       $('previewScroll').setAttribute('aria-busy',String(busy));
     }
@@ -1340,6 +1360,7 @@
     function renderPreview(){
       clearTimeout(previewTimer);
       if(busy){previewDirty=true;return;}
+      if(pages === 'poster' && window.PosterStudio){ previewDirty=false; PosterStudio.renderPreview(); return; }
       previewDirty = false;
       previewValid = true;
       if(!state.rows.length){
@@ -1922,6 +1943,7 @@
       $('paperMode').addEventListener('click',event => {
         const button = event.target.closest('button[data-paper]');
         if(!button) return;
+        if(pages === 'poster') return;
         paper = button.dataset.paper;
         document.querySelectorAll('#paperMode button').forEach(b =>
           b.classList.toggle('on',b===button));
@@ -1932,6 +1954,10 @@
         pages = button.dataset.pages;
         document.querySelectorAll('#pageMode button').forEach(b =>
           b.classList.toggle('on',b===button));
+        if(window.PosterStudio){
+          PosterStudio.syncState();
+          if(pages === 'poster') PosterStudio.schedule(20); else schedulePreview();
+        }
       });
       $('pdfButton').addEventListener('click',exportPDF);
       $('excelButton').addEventListener('click',exportExcel);
@@ -1956,6 +1982,24 @@
       }
     }
 
+
+    /* ===== 設計海報橋接 ===== */
+    window.StudioBridge = {
+      get state(){ return state; },
+      get product(){ return product; },
+      get pages(){ return pages; },
+      get paper(){ return paper; },
+      get lang(){ return lang; },
+      CONFIG: CONFIG,
+      conv: conv,
+      message: function(text,type){ message(text,type||''); },
+      safeFilename: safeFilename,
+      loadLibrary: loadLibrary,
+      sync: sync,
+      setBusy: setBusy,
+      setPreviewValid: function(v){ previewValid = !!v; }
+    };
+
     /* ===== 啟動：先載入產品，再初始化介面 ===== */
     (async () => {
       bindEvents();
@@ -1978,5 +2022,6 @@
     })();
   })();
   </script>
+  <script src="poster.js"></script>
   </body>
   </html>
